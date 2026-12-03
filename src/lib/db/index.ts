@@ -38,6 +38,15 @@ function baseActual() {
   return base;
 }
 
+/**
+ * La conexión sin transacción, para procesos que manejan las suyas: la sincronización registra
+ * el inicio y el resultado aunque falle el reemplazo de datos, que va en su propia transacción.
+ */
+export async function baseDirecta(): Promise<Ejecutor> {
+  await connection();
+  return baseActual();
+}
+
 /** Ejecuta `fn` dentro de una transacción. */
 export async function conBase<R>(fn: (q: Consulta) => Promise<R>): Promise<R> {
   await connection();

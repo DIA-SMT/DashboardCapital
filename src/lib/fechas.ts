@@ -12,6 +12,9 @@ const aDia = (f: Dia) => (f instanceof Date ? f : new Date(`${f.slice(0, 10)}T00
 export const fecha = (f: Dia) => FECHA.format(aDia(f));
 /** «dic 26» */
 export const mesAnio = (f: Dia) => MES_ANIO.format(aDia(f)).replace(".", "").replace(" de ", " ");
+const MES_LARGO = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", month: "long", year: "numeric" });
+/** «mayo 2026» */
+export const mesLargo = (f: Dia) => MES_LARGO.format(aDia(f)).replace(" de ", " ");
 /** 2026-12-02 */
 export const diaIso = (f: Dia) => aDia(f).toISOString().slice(0, 10);
 const FECHA_HORA = new Intl.DateTimeFormat("es-AR", {

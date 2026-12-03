@@ -17,7 +17,8 @@
     "db:migrar": "node --env-file-if-exists=.env.local scripts/migrar.mjs",
     "db:local:reiniciar": "node -e \"require('fs').rmSync('.local/pgdata',{recursive:true,force:true});console.log('Base local borrada: se vuelve a crear al iniciar npm run dev.')\"",
     "datos:ejemplo": "node scripts/datos-ejemplo.mjs",
-    "importar:planilla": "node --max-old-space-size=4096 --env-file-if-exists=.env.local scripts/importar-planilla.mjs"
+    "importar:planilla": "node --max-old-space-size=4096 --env-file-if-exists=.env.local scripts/importar-planilla.mjs",
+    "sincronizar": "node --env-file-if-exists=.env.local scripts/sincronizar.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.16",

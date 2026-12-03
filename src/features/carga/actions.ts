@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { generarPlanillaEjemplo } from "@/domain/datos-ejemplo";
 import { ErrorImportacion, esHojaDeCorte, fechaDeNombreHoja, interpretarCorte, type Aviso } from "@/domain/corte";
-import { conBase } from "@/lib/db";
+import { cargarFuentesEjemplo } from "@/features/sincronizacion/lectores";
+import { baseDirecta, conBase } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
 import { log, resumenError } from "@/lib/log";
 import { leerLibro } from "./excel";
@@ -127,6 +128,11 @@ export async function guardarConvenioAccion(_: EstadoCarga | null, form: FormDat
 export async function cargarEjemploAccion(): Promise<EstadoCarga> {
   if (!entorno.modoLocal || entorno.produccion) return { ok: false, mensaje: "Los datos de ejemplo solo se cargan en la base local." };
   const r = await conBase((q) => importarPlanilla(comoEjecutor(q), generarPlanillaEjemplo(), { archivo: "datos de ejemplo", reemplazar: true }));
+  // Y las fuentes automáticas, apuntadas a sus planillas de ejemplo.
+  const fuentes = await cargarFuentesEjemplo(await baseDirecta());
   revalidatePath("/", "layout");
-  return { ok: true, mensaje: `Se cargaron ${r.cortes.length} cortes de ejemplo y sus series históricas (datos inventados).` };
+  return {
+    ok: true,
+    mensaje: `Se cargaron ${r.cortes.length} cortes de ejemplo, sus series históricas y ${fuentes.filter((f) => f.estado === "ok").length} fuentes automáticas (datos inventados).`,
+  };
 }

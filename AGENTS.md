@@ -22,12 +22,13 @@ Sigue los estándares de la DIA (`estandares-dia`). Ante la duda, mandan ellos. 
 
 ## Capas
 - `app` (rutas, sin lógica) → `features/*` (`consultas.ts` server-only, `actions.ts`, `components/`) → `domain` (puro, sin IO) y `lib`.
-- `src/domain/*` y `src/features/carga/importar.ts` usan imports relativos con extensión `.ts` y nada de `@/`. Así los scripts de `scripts/` los importan con Node directo. Tampoco se usan parameter properties ni enums, porque Node solo quita los tipos.
+- `src/domain/*`, `src/features/carga/importar.ts` y `src/features/sincronizacion/{motor,google,lectores}.ts` usan imports relativos con extensión `.ts` y nada de `@/`. Así los scripts de `scripts/` los importan con Node directo. Tampoco se usan parameter properties ni enums, porque Node solo quita los tipos.
 - Los filtros viajan en la URL (`?corte=&secretaria=&reparticion=&convenio=`) y se validan en `features/tablero/filtros.ts`. Un valor inválido se ignora; no rompe la página.
 
 ## Datos
 - Un corte es la foto de la nómina en una fecha: `cortes` + `agentes_corte`. La vista `dotacion` deja solo los convenios con grupo.
 - **No guardar nunca** nombre, CUIL, domicilio ni teléfono (D-004). Si hace falta una columna nueva del Excel, se agrega a `COLUMNAS` en `src/domain/corte.ts` y se justifica en `DECISIONES.md`.
+- Las otras planillas se sincronizan desde Google Sheets (D-007, `docs/fuentes.md`). Qué columnas se leen está en `src/domain/fuentes.ts`. Nunca nombres, DNI, afiliados, contactos, domicilios, CV ni textos libres; del censo y de la selección, solo conteos (D-008). Si cambia la interpretación, subir `VERSION_INTERPRETACION` en `src/features/sincronizacion/motor.ts`.
 - Nunca loguear datos de agentes.
 
 ## Seguridad

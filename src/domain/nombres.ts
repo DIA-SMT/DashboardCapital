@@ -5,6 +5,9 @@ const MINUSCULAS = new Set(["DE", "DEL", "LA", "LAS", "LOS", "EL", "Y", "E", "EN
 const SIGLAS = new Set(["II", "III", "IV", "PC", "CUD", "CIC", "CAPS", "SMT", "DIA", "COMM", "TIC"]);
 
 const TILDES: Record<string, string> = {
+  // De las planillas sincronizadas (D-007).
+  AUTONOMIA: "Autonomía", BASICO: "Básico", CESANTIA: "Cesantía", DESEMPENO: "Desempeño", JUBILACION: "Jubilación", MANANA: "Mañana",
+  TRAMITE: "Trámite", CONSTITUCION: "Constitución",
   ADMINISTRACION: "Administración", ADMINISTRATIVO: "Administrativo", ATENCION: "Atención", AREA: "Área", ARQUITECTURA: "Arquitectura",
   CAPACITACION: "Capacitación", CATASTRO: "Catastro", CIUDADANA: "Ciudadana", COMUNICACION: "Comunicación", CONTADURIA: "Contaduría",
   COORDINACION: "Coordinación", DIRECCION: "Dirección", ECONOMIA: "Economía", EDUCACION: "Educación", ESTRATEGICA: "Estratégica",

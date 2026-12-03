@@ -3,7 +3,22 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Building2, ChartLine, Database, LayoutDashboard, Menu, UsersRound, UserRoundSearch, X, type LucideIcon } from "lucide-react";
+import {
+  ArrowRightLeft,
+  Award,
+  Building2,
+  ChartLine,
+  ClipboardCheck,
+  Database,
+  LayoutDashboard,
+  Menu,
+  NotebookPen,
+  UserRoundPlus,
+  UserRoundSearch,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { MarcaCiudad } from "@/components/ui";
 
 interface Item {
@@ -12,21 +27,32 @@ interface Item {
   icono: LucideIcon;
 }
 
-const ITEMS: Item[] = [
+/** Las secciones de la nómina (los cortes de Civitas): comparten filtros y van como pestañas debajo de la barra. */
+const NOMINA: Item[] = [
   { href: "/", texto: "Resumen", icono: LayoutDashboard },
   { href: "/dotacion", texto: "Dotación", icono: UsersRound },
   { href: "/estructura", texto: "Estructura", icono: Building2 },
   { href: "/perfil", texto: "Perfil", icono: UserRoundSearch },
   { href: "/evolucion", texto: "Evolución", icono: ChartLine },
+];
+
+/** Las secciones que salen de las planillas sincronizadas (D-007), y Datos. */
+const OTRAS: Item[] = [
+  { href: "/movimientos", texto: "Movimientos", icono: ArrowRightLeft },
+  { href: "/asistencia", texto: "Asistencia", icono: ClipboardCheck },
+  { href: "/evaluaciones", texto: "Evaluaciones", icono: Award },
+  { href: "/seleccion", texto: "Selección", icono: UserRoundPlus },
+  { href: "/censo", texto: "Censo", icono: NotebookPen },
   { href: "/datos", texto: "Datos", icono: Database },
 ];
 
-/** Los filtros viajan entre secciones del tablero (no a Datos). */
-const CON_FILTROS = new Set(["/", "/dotacion", "/estructura", "/perfil", "/evolucion"]);
+/** Los filtros viajan entre las secciones de la nómina (no al resto). */
+const DE_NOMINA = new Set(NOMINA.map((i) => i.href));
 
 /**
- * Barra superior: marca a la izquierda y secciones al centro (subrayado azul en la activa).
- * Debajo de 1024 px las secciones pasan a un menú que entra desde la derecha.
+ * Barra superior: marca a la izquierda y secciones al centro (subrayado azul en la activa). En las
+ * secciones de la nómina, una fila de pestañas debajo. Debajo de 1024 px las secciones pasan a un
+ * menú que entra desde la derecha.
  */
 export function Navegacion() {
   const ruta = usePathname();
@@ -34,11 +60,16 @@ export function Navegacion() {
   const [abierto, setAbierto] = useState(false);
   const botonMenu = useRef<HTMLButtonElement>(null);
   const botonCerrar = useRef<HTMLButtonElement>(null);
+  const enNomina = DE_NOMINA.has(ruta);
   const activo = (href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));
   const destino = (href: string) => {
     const q = params.toString();
-    return CON_FILTROS.has(href) && CON_FILTROS.has(ruta) && q ? `${href}?${q}` : href;
+    return DE_NOMINA.has(href) && enNomina && q ? `${href}?${q}` : href;
   };
+  const principales: (Item & { actual: boolean })[] = [
+    { href: "/", texto: "Nómina", icono: UsersRound, actual: enNomina },
+    ...OTRAS.map((i) => ({ ...i, actual: activo(i.href) })),
+  ];
 
   useEffect(() => {
     if (!abierto) return;
@@ -55,6 +86,27 @@ export function Navegacion() {
     botonMenu.current?.focus();
   }
 
+  const enlaceMenu = (i: Item, sangria = false) => (
+    <li key={i.href}>
+      <Link
+        href={destino(i.href)}
+        onClick={() => setAbierto(false)}
+        aria-current={activo(i.href) ? "page" : undefined}
+        className={`relative flex items-center gap-3 border-b border-borde px-1 font-display font-bold hover:text-primario ${
+          sangria ? "min-h-12 pl-4 text-[15.5px]" : "min-h-14 text-[16.5px]"
+        } ${
+          activo(i.href)
+            ? "text-primario before:absolute before:top-3.5 before:bottom-3.5 before:-left-5 before:w-1 before:rounded-r before:bg-amarillo"
+            : "text-institucional"
+        }`}
+      >
+        <i.icono aria-hidden="true" className={`size-5 shrink-0 ${activo(i.href) ? "text-primario" : "text-icono"}`} />
+        <span className="flex-1">{i.texto}</span>
+        <span aria-hidden="true" className="mr-1.5 size-2 rotate-45 border-t-2 border-r-2 border-primario" />
+      </Link>
+    </li>
+  );
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-borde bg-superficie shadow-[0_1px_0_rgb(9_35_76/0.03)]">
@@ -64,14 +116,15 @@ export function Navegacion() {
           </Link>
 
           <nav aria-label="Secciones del tablero" className="hidden min-w-0 flex-1 justify-center lg:flex">
-            <ul className="flex gap-1">
-              {ITEMS.map((i) => (
+            <ul className="flex gap-0.5 xl:gap-1">
+              {principales.map((i) => (
                 <li key={i.href}>
                   <Link
                     href={destino(i.href)}
-                    aria-current={activo(i.href) ? "page" : undefined}
-                    className={`relative flex h-[46px] items-center rounded-full px-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors hover:bg-superficie-azul hover:text-primario ${
-                      activo(i.href)
+                    // En una pestaña de la nómina, «Nómina» marca la sección; la página la marcan las pestañas.
+                    aria-current={i.actual ? (i.href === "/" ? "true" : "page") : undefined}
+                    className={`relative flex h-[46px] items-center rounded-full px-2.5 text-[14.5px] font-semibold whitespace-nowrap transition-colors hover:bg-superficie-azul hover:text-primario xl:px-3 ${
+                      i.actual
                         ? "text-primario after:absolute after:inset-x-3 after:bottom-[3px] after:h-[3px] after:rounded-full after:bg-primario"
                         : "text-institucional"
                     }`}
@@ -82,7 +135,7 @@ export function Navegacion() {
               ))}
             </ul>
           </nav>
-          <span className="hidden w-[180px] shrink-0 xl:block" aria-hidden="true" />
+          <span className="hidden w-[120px] shrink-0 2xl:block" aria-hidden="true" />
 
           <button
             ref={botonMenu}
@@ -96,6 +149,29 @@ export function Navegacion() {
             Menú
           </button>
         </div>
+
+        {enNomina ? (
+          <nav aria-label="Secciones de la nómina" className="border-t border-borde">
+            <ul className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6 lg:px-10">
+              {NOMINA.map((i) => (
+                <li key={i.href} className="shrink-0">
+                  <Link
+                    href={destino(i.href)}
+                    aria-current={activo(i.href) ? "page" : undefined}
+                    className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[14px] font-semibold whitespace-nowrap transition-colors hover:text-primario ${
+                      activo(i.href)
+                        ? "text-primario after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primario"
+                        : "text-texto-secundario"
+                    }`}
+                  >
+                    <i.icono aria-hidden="true" className="size-4" />
+                    {i.texto}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
       </header>
 
       <div
@@ -126,26 +202,14 @@ export function Navegacion() {
           </button>
         </div>
         <nav aria-label="Secciones del tablero" className="mt-2">
-          <ul>
-            {ITEMS.map((i) => (
-              <li key={i.href}>
-                <Link
-                  href={destino(i.href)}
-                  onClick={() => setAbierto(false)}
-                  aria-current={activo(i.href) ? "page" : undefined}
-                  className={`relative flex min-h-14 items-center gap-3 border-b border-borde px-1 font-display text-[16.5px] font-bold hover:text-primario ${
-                    activo(i.href)
-                      ? "text-primario before:absolute before:top-3.5 before:bottom-3.5 before:-left-5 before:w-1 before:rounded-r before:bg-amarillo"
-                      : "text-institucional"
-                  }`}
-                >
-                  <i.icono aria-hidden="true" className={`size-5 shrink-0 ${activo(i.href) ? "text-primario" : "text-icono"}`} />
-                  <span className="flex-1">{i.texto}</span>
-                  <span aria-hidden="true" className="mr-1.5 size-2 rotate-45 border-t-2 border-r-2 border-primario" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <p id="menu-nomina" className="antetitulo pt-2 pb-1 text-primario">
+            Nómina
+          </p>
+          <ul aria-labelledby="menu-nomina">{NOMINA.map((i) => enlaceMenu(i, true))}</ul>
+          <p id="menu-gestion" className="antetitulo pt-5 pb-1 text-primario">
+            Gestión de personal
+          </p>
+          <ul aria-labelledby="menu-gestion">{OTRAS.map((i) => enlaceMenu(i))}</ul>
         </nav>
       </aside>
     </>

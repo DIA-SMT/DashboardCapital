@@ -124,4 +124,4 @@ En el tablero aparecen como «Sin dato».
 - la situación en 8;
 - el agrupamiento en casi todos: solo lo tienen 486.
 
-**Lo que queda afuera.** Altas/bajas con motivo, controles de personal, censo 2024, evaluaciones y entrevistas solo existen como fuentes separadas del Data Studio. No hay otros archivos. Quedan para cuando haya acceso a esas fuentes. Los datos nominales no se guardan (D-004).
+**Lo que queda afuera.** Altas/bajas con motivo, controles de personal, censo 2024, evaluaciones y entrevistas solo existen como fuentes separadas del Data Studio. No hay otros archivos. Quedan para cuando haya acceso a esas fuentes. Los datos nominales no se guardan (D-004). **Actualización:** desde D-007 esas planillas se leen solas desde Google Sheets. El relevamiento de cada una está en [fuentes.md](fuentes.md).

@@ -6,6 +6,8 @@ import { nombrePropio } from "@/domain/nombres";
 import { borrarCorteAccion } from "@/features/carga/actions";
 import { BotonEjemplo, FormCarga, FormConvenio } from "@/features/carga/components/formularios";
 import { convenios, cortesCargados, resumenHistorico } from "@/features/carga/consultas";
+import { SeccionFuentes } from "@/features/sincronizacion/components/seccion-fuentes";
+import { estadoFuentes, ultimasSincronizaciones } from "@/features/sincronizacion/consultas";
 import { conBase } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
 import { fecha as formatoFecha, fechaHora, hoyIso } from "@/lib/fechas";
@@ -14,10 +16,12 @@ import { numero } from "@/lib/formato";
 export const metadata: Metadata = { title: "Datos" };
 
 export default async function PaginaDatos() {
-  const { cortes, catalogo, historico } = await conBase(async (q) => ({
+  const { cortes, catalogo, historico, fuentes, sincronizaciones } = await conBase(async (q) => ({
     cortes: await cortesCargados(q),
     catalogo: await convenios(q),
     historico: await resumenHistorico(q),
+    fuentes: await estadoFuentes(q),
+    sincronizaciones: await ultimasSincronizaciones(q),
   }));
   const local = entorno.modoLocal && !entorno.produccion;
 
@@ -25,8 +29,8 @@ export default async function PaginaDatos() {
     <div className={`${CONTENEDOR} space-y-8 pt-8`}>
       <EncabezadoPagina
         antetitulo="Datos"
-        titulo="Carga de la nómina"
-        descripcion="Cada vez que exportes la nómina de Civitas, subila acá. El tablero se actualiza solo: no hace falta copiar hojas ni agregar columnas."
+        titulo="Datos del tablero"
+        descripcion="La nómina de Civitas se sube acá cada vez que se exporta. El resto de las planillas de Capital Humano se leen solas desde Google Sheets (abajo, en Fuentes automáticas)."
       />
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -119,6 +123,8 @@ export default async function PaginaDatos() {
           </p>
         ) : null}
       </section>
+
+      <SeccionFuentes fuentes={fuentes} historial={sincronizaciones} cuentaServicio={entorno.GOOGLE_CUENTA_SERVICIO_EMAIL} desarrollo={local} />
 
       <section aria-labelledby="titulo-convenios" className="space-y-4">
         <TituloSeccion id="titulo-convenios">Convenios</TituloSeccion>

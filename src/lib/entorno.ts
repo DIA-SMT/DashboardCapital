@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { MINIMO_CRON_SECRET } from "./cron";
 
 /**
  * Variables de entorno validadas al arrancar (src/instrumentation.ts).
@@ -13,6 +14,10 @@ const esquema = z.object({
   DATABASE_URL: z.string().url("DATABASE_URL tiene que ser una URL postgres://").optional(),
   DATABASE_SSL: z.enum(["requerido", "desactivado"]).optional(),
   ACCESO_SIN_LOGIN: z.enum(["si"]).optional(),
+  // Sincronización de planillas (D-007). Sin cuenta de servicio, las fuentes de Google quedan en error.
+  GOOGLE_CUENTA_SERVICIO_EMAIL: z.string().email("GOOGLE_CUENTA_SERVICIO_EMAIL tiene que ser el correo de la cuenta de servicio").optional(),
+  GOOGLE_CUENTA_SERVICIO_CLAVE: z.string().includes("PRIVATE KEY", { message: "GOOGLE_CUENTA_SERVICIO_CLAVE tiene que ser la clave privada (private_key del JSON)" }).optional(),
+  CRON_SECRET: z.string().min(MINIMO_CRON_SECRET, `CRON_SECRET tiene que tener al menos ${MINIMO_CRON_SECRET} caracteres`).optional(),
 });
 
 function leer() {
@@ -21,6 +26,9 @@ function leer() {
     DATABASE_URL: process.env.DATABASE_URL || undefined,
     DATABASE_SSL: process.env.DATABASE_SSL || undefined,
     ACCESO_SIN_LOGIN: process.env.ACCESO_SIN_LOGIN || undefined,
+    GOOGLE_CUENTA_SERVICIO_EMAIL: process.env.GOOGLE_CUENTA_SERVICIO_EMAIL?.trim() || undefined,
+    GOOGLE_CUENTA_SERVICIO_CLAVE: process.env.GOOGLE_CUENTA_SERVICIO_CLAVE || undefined,
+    CRON_SECRET: process.env.CRON_SECRET?.trim() || undefined,
   });
   if (!r.success) {
     const variables = r.error.issues.map((i) => `${String(i.path[0])}: ${i.message}`).join("; ");
@@ -32,6 +40,9 @@ function leer() {
   // El tablero muestra datos de personal: sin ingreso con Ciudad Digital no se publica (D-003).
   if (produccion && !construyendo && !e.ACCESO_SIN_LOGIN) {
     throw new Error("La app todavía no tiene ingreso con Ciudad Digital (D-003) y no arranca en producción. Ver docs/DECISIONES.md.");
+  }
+  if (Boolean(e.GOOGLE_CUENTA_SERVICIO_EMAIL) !== Boolean(e.GOOGLE_CUENTA_SERVICIO_CLAVE)) {
+    throw new Error("Entorno mal configurado: GOOGLE_CUENTA_SERVICIO_EMAIL y GOOGLE_CUENTA_SERVICIO_CLAVE van juntas. Revisá .env.example.");
   }
   return { ...e, produccion, modoLocal: !e.DATABASE_URL };
 }

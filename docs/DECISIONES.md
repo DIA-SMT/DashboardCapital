@@ -4,6 +4,60 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-008 · De las fuentes nuevas se guarda lo mínimo; del censo y de la selección, solo conteos
+
+**Fecha:** 2026-12-03 · **Decidió:** Dirección de Inteligencia Artificial
+
+**Contexto.** Las planillas de las fuentes nuevas traen muchos más datos personales que la nómina:
+- Selección: nombre, DNI, correo, teléfonos y CV de postulantes, que no son empleados.
+- Censo: domicilios y el tipo de discapacidad.
+- Licencias: número de afiliado y descripciones que pueden tener diagnósticos.
+- Controles: los nombres de quienes auditaron.
+
+D-004 alcanza para la nómina, pero hay que decir qué pasa con estas.
+
+**Decisión.**
+- Nunca se leen nombre, DNI, CUIL, número de afiliado, correo, teléfono, domicilio, CV, descripciones ni observaciones libres. El número de afiliado se usa en memoria para no contar dos veces un parte repetido entre planillas, y se descarta.
+- Altas, bajas, reubicaciones y evaluaciones guardan el legajo. Hace falta para no duplicar filas, y es el mismo identificador que ya está en `agentes_corte`.
+- Del **censo** y de la **selección de personal** se guardan **solo conteos por categoría** (tabla `conteos`), sin filas por persona. Postulantes y censados no se pueden cruzar con nada.
+- De la discapacidad se guarda solo si se declaró o no, nunca cuál. Lo mismo con el otro trabajo.
+- Los tests (`src/domain/fuentes.test.ts`) comprueban con planillas de ejemplo que esos datos no llegan a lo que se guarda.
+
+**Consecuencias.**
+- No se puede cruzar el censo con la nómina, por ejemplo el nivel educativo por repartición del corte. Si hiciera falta, se agrega ese conteo en `resumirCenso`.
+- Del censo no hay pirámide de edad por sexo: se guardan las dos distribuciones por separado.
+- Una columna nueva que se quiera usar se agrega en `src/domain/fuentes.ts`, con una entrada acá si es un dato personal.
+
+---
+
+## D-007 · Las otras planillas se leen solas desde Google Sheets
+
+**Fecha:** 2026-12-03 · **Pidió:** Dirección de Capital Humano («vamos haciendo la sincronización por Drive o Google Sheets»)
+
+**Contexto.** Las fuentes del Data Studio que no son la nómina (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección, censo) son planillas de Google que distintas áreas mantienen a mano. El relevamiento está en `docs/fuentes.md`. Pedirles que exporten y suban archivos agrega trabajo y hace que el tablero se atrase. El acceso a Civitas está en trámite. Cuando llegue, altas y bajas podrían salir de ahí.
+
+**Decisión.**
+- El tablero lee las planillas con la **API de Google Sheets y una cuenta de servicio de solo lectura** (`spreadsheets.readonly`). El token JWT se firma con `node:crypto`, sin librerías, como en OrganizacionDia. Cada planilla se comparte con el correo de la cuenta como «Lector».
+- Los links se configuran en **Datos → Fuentes automáticas**, sin tocar código ni variables. Una fuente puede tener varias planillas: licencias tiene una por período, y selección una por proceso.
+- Cada sincronización **reemplaza** los datos de la fuente en una transacción. Las columnas se reconocen por encabezado. Si la planilla no cambió (huella sha256), no se escribe. Si falla, quedan los datos anteriores y el motivo se ve en Datos.
+- Se dispara de tres formas:
+  - la tarea programada `GET /api/cron/sincronizar`, con `CRON_SECRET` comparado en tiempo constante (estándar DIA 03 §129);
+  - `npm run sincronizar`, para un timer de systemd;
+  - el botón «Sincronizar ahora».
+- La nómina sigue entrando por la carga de cortes, que es la única fuente con fotos por fecha.
+
+**Alternativas descartadas.**
+- Leer desde Drive con un export a .xlsx. Hay que pedir un scope de Drive más amplio y descargar el archivo entero. La Sheets API devuelve los valores sin formato con un permiso más chico.
+- Una API key con planillas públicas. Expondría datos personales.
+- Que cada área suba un Excel. Es lo que se quiere evitar.
+
+**Consecuencias.**
+- Hace falta que la DIA cree la cuenta de servicio y que Capital Humano comparta cada planilla (`docs/fuentes.md`).
+- Si un área renombra una columna obligatoria, la fuente queda en error hasta que se agregue el alias. El resto del tablero sigue andando.
+- Las altas y bajas de Movimientos (planillas de Civitas) no tienen por qué coincidir con las de Evolución (comparación de cortes). La diferencia se explica en `docs/fuentes.md`.
+
+---
+
 ## D-006 · La planilla es la fuente; la antigüedad se cuenta desde el ingreso
 
 **Fecha:** 2026-12-03 · **Pidió:** Dirección de Capital Humano («esa es toda la info real»)

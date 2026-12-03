@@ -30,6 +30,7 @@ export function Ranking({
   color = colorSerie(1),
   vacio = "Sin datos para este filtro.",
   enlace,
+  unidad = "agentes",
 }: {
   datos: Dato[];
   total: number;
@@ -38,6 +39,8 @@ export function Ranking({
   color?: string;
   vacio?: string;
   enlace?: (d: Dato) => string | null;
+  /** Qué se cuenta, para el «ver las restantes». */
+  unidad?: string;
 }) {
   if (!datos.length) return <p className="text-sm text-texto-secundario">{vacio}</p>;
   const max = Math.max(...datos.map((d) => d.cantidad), 1);
@@ -73,7 +76,7 @@ export function Ranking({
       {resto.length ? (
         <details className="mt-2 group/resto">
           <summary className="cursor-pointer rounded-control py-1.5 text-[13px] font-semibold text-primario hover:underline">
-            Ver {resto.length === 1 ? "1 más" : `las ${resto.length} restantes`} ({numero(resto.reduce((s, d) => s + d.cantidad, 0))} agentes)
+            Ver {resto.length === 1 ? "1 más" : `las ${resto.length} restantes`} ({numero(resto.reduce((s, d) => s + d.cantidad, 0))} {unidad})
           </summary>
           <ol className="mt-1.5 space-y-1.5">{resto.map(fila)}</ol>
         </details>
@@ -229,26 +232,41 @@ export interface Serie {
   puntos: { fecha: string; cantidad: number }[];
 }
 
-/** Escala «linda» para el eje Y: 0 y 4 o 5 marcas redondas. */
-function marcasEje(max: number): number[] {
+/** Escala «linda» para el eje Y: 0 y 4 o 5 marcas redondas. Con `enteros`, el paso mínimo es 1. */
+function marcasEje(max: number, enteros: boolean): number[] {
   if (max <= 0) return [0, 1];
   const paso0 = max / 4;
   const potencia = 10 ** Math.floor(Math.log10(paso0));
-  const paso = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= paso0) ?? 10 * potencia;
-  const marcas = [];
-  for (let v = 0; v <= max + paso * 0.001; v += paso) marcas.push(Math.round(v));
-  if (marcas[marcas.length - 1] < max) marcas.push(Math.round(marcas[marcas.length - 1] + paso));
+  const paso0Redondo = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= paso0) ?? 10 * potencia;
+  const paso = enteros ? Math.max(1, Math.round(paso0Redondo)) : paso0Redondo;
+  const marcas: number[] = [];
+  for (let k = 0; k * paso <= max + paso * 0.001; k++) marcas.push(Number((k * paso).toFixed(6)));
+  if (marcas[marcas.length - 1] < max) marcas.push(Number((marcas.length * paso).toFixed(6)));
   return marcas;
 }
 
 const compacto = (n: number) => (n >= 10_000 ? `${numero(Math.round(n / 1000))} mil` : numero(n));
 
-export function Lineas({ series, titulo, desdeCero = true }: { series: Serie[]; titulo: string; desdeCero?: boolean }) {
+export function Lineas({
+  series,
+  titulo,
+  desdeCero = true,
+  valor = numero,
+  etiquetaFecha = formatoFecha,
+}: {
+  series: Serie[];
+  titulo: string;
+  desdeCero?: boolean;
+  /** Cómo se escribe un valor (por defecto, entero). */
+  valor?: (n: number) => string;
+  /** Cómo se escribe una fecha en la tabla y en los rótulos (por defecto, dd/mm/aaaa). */
+  etiquetaFecha?: (f: string) => string;
+}) {
   const fechas = [...new Set(series.flatMap((s) => s.puntos.map((p) => p.fecha)))].sort();
   if (fechas.length === 0) return <p className="text-sm text-texto-secundario">Todavía no hay datos para esta serie.</p>;
   const [ancho, alto, izq, der, arriba, abajo] = [760, 260, 52, 16, 12, 28];
   const valores = series.flatMap((s) => s.puntos.map((p) => p.cantidad));
-  const marcas = marcasEje(Math.max(...valores));
+  const marcas = marcasEje(Math.max(...valores), valor === numero);
   const minimo = desdeCero ? 0 : Math.min(...valores);
   const piso = desdeCero ? 0 : marcas.filter((m) => m <= minimo).at(-1) ?? 0;
   const techo = marcas[marcas.length - 1];
@@ -259,7 +277,8 @@ export function Lineas({ series, titulo, desdeCero = true }: { series: Serie[]; 
   // Hasta 6 marcas en el eje X, repartidas parejas en el tiempo (los cortes no tienen un ritmo fijo:
   // si se eligieran por posición, se amontonarían donde hay muchas fechas seguidas).
   const nMarcas = t1 === t0 ? 1 : Math.min(6, fechas.length);
-  const fechasEje = [
+  // Con pocas fechas, las marcas son las fechas mismas (por ejemplo, los períodos de evaluación).
+  const fechasEje = fechas.length <= 6 ? fechas : [
     ...new Map(
       Array.from({ length: nMarcas }, (_, k) => new Date(t0 + (nMarcas === 1 ? 0 : (k / (nMarcas - 1)) * (t1 - t0))).toISOString().slice(0, 10)).map(
         (f) => [mesAnio(f), f] as const,
@@ -282,7 +301,7 @@ export function Lineas({ series, titulo, desdeCero = true }: { series: Serie[]; 
             <g key={m}>
               <line x1={izq} x2={ancho - der} y1={y(m)} y2={y(m)} stroke="var(--color-grilla)" strokeWidth="1" />
               <text x={izq - 8} y={y(m) + 4} textAnchor="end" className="fill-texto-secundario text-[11px] tabular-nums">
-                {compacto(m)}
+                {valor === numero ? compacto(m) : valor(m)}
               </text>
             </g>
           ))}
@@ -308,7 +327,7 @@ export function Lineas({ series, titulo, desdeCero = true }: { series: Serie[]; 
               {/* Zonas de hover más grandes que la marca, con el valor de cada punto. */}
               {pts.map((p) => (
                 <circle key={p.fecha} cx={x(p.fecha)} cy={y(p.cantidad)} r="9" fill="transparent" className="hover:fill-institucional/10">
-                  <title>{`${s.nombre} · ${formatoFecha(p.fecha)}: ${numero(p.cantidad)}`}</title>
+                  <title>{`${s.nombre} · ${etiquetaFecha(p.fecha)}: ${valor(p.cantidad)}`}</title>
                 </circle>
               ))}
             </g>
@@ -316,13 +335,13 @@ export function Lineas({ series, titulo, desdeCero = true }: { series: Serie[]; 
         })}
       </svg>
       </div>
-      <TablaSeries series={series} fechas={fechas} />
+      <TablaSeries series={series} fechas={fechas} valor={valor} etiquetaFecha={etiquetaFecha} />
     </figure>
   );
 }
 
 /** La tabla de cada gráfico de líneas, plegada: es la vista accesible y la forma de leer valores exactos. */
-function TablaSeries({ series, fechas }: { series: Serie[]; fechas: string[] }) {
+function TablaSeries({ series, fechas, valor: escribir, etiquetaFecha }: { series: Serie[]; fechas: string[]; valor: (n: number) => string; etiquetaFecha: (f: string) => string }) {
   const valor = new Map(series.flatMap((s) => s.puntos.map((p) => [`${s.nombre}|${p.fecha}`, p.cantidad] as const)));
   return (
     <details className="mt-3">
@@ -345,13 +364,13 @@ function TablaSeries({ series, fechas }: { series: Serie[]; fechas: string[] }) 
             {[...fechas].reverse().map((f) => (
               <tr key={f} className="border-t border-borde">
                 <th scope="row" className="px-3 py-1.5 text-left font-normal text-texto-secundario">
-                  {formatoFecha(f)}
+                  {etiquetaFecha(f)}
                 </th>
                 {series.map((s) => {
                   const v = valor.get(`${s.nombre}|${f}`);
                   return (
                     <td key={s.nombre} className="px-3 py-1.5 text-right">
-                      {v === undefined ? "—" : numero(v)}
+                      {v === undefined ? "—" : escribir(v)}
                     </td>
                   );
                 })}

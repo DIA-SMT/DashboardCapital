@@ -1,16 +1,16 @@
 # Tablero de Capital Humano
 
-Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. Ahora alcanza con subir el export de la nómina de Civitas: no hay que copiar hojas ni arrastrar fórmulas.
+Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. La nómina se carga subiendo el export de Civitas: no hay que copiar hojas ni arrastrar fórmulas. Las otras planillas de Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas desde Google Sheets.
 Desarrollado por la Dirección de Inteligencia Artificial.
 
-- Análisis del tablero anterior: [docs/analisis-tablero-actual.md](docs/analisis-tablero-actual.md) · Decisiones: [docs/DECISIONES.md](docs/DECISIONES.md)
+- Análisis del tablero anterior: [docs/analisis-tablero-actual.md](docs/analisis-tablero-actual.md) · Decisiones: [docs/DECISIONES.md](docs/DECISIONES.md) · Fuentes automáticas: [docs/fuentes.md](docs/fuentes.md) · Pedidos: [docs/PEDIDOS.md](docs/PEDIDOS.md)
 
 ## Estado
 
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 · Nómina | Resumen, Dotación, Estructura, Perfil, Evolución, carga de cortes y migración de la planilla vieja | 🟡 Funcionando en local con los datos reales: 18 cortes, totales validados contra la planilla y el Data Studio |
-| 2 · Otras fuentes | Controles, censo, evaluaciones, entrevistas, egresos | ⬜ Sin empezar |
+| 2 · Otras fuentes | Movimientos (altas, bajas, reubicaciones), Asistencia (controles, licencias), Evaluaciones, Selección, Censo, sincronizadas desde Google Sheets | 🟡 Funcionando en local con planillas de ejemplo. Falta la cuenta de servicio y que se compartan las planillas reales (docs/PEDIDOS.md) |
 
 ### Integraciones
 
@@ -18,6 +18,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 |---|---|---|
 | Nómina de Civitas | Manual: se sube el .xlsx exportado | Ver si Sistemas puede dar un export programado o una vista |
 | Planilla vieja (Google Sheets) | Real: `npm run importar:planilla` | Importada en local el 03/12/2026. Falta repetirlo en la base de producción |
+| Otras planillas (Google Sheets) | Automática, con cuenta de servicio de solo lectura (D-007) | Crear la cuenta y compartir las 8 planillas (docs/PEDIDOS.md #1 y #2) |
 | Ingreso con Ciudad Digital (Cidituc) | Falta | Sin login la app no arranca en producción (D-003) |
 
 ## Stack
@@ -49,6 +50,7 @@ Para usar un Postgres real, copiá `.env.example` a `.env.local` y completá `DA
 | `npm run db:local:reiniciar` | Borra la base local; se vuelve a crear vacía con `npm run dev` |
 | `npm run datos:ejemplo` | Escribe una planilla y un corte inventados en `datos-ejemplo/` para probar la carga |
 | `npm run importar:planilla -- archivo.xlsx [--reemplazar]` | Importa la planilla vieja completa (todas las hojas con fecha y los históricos) |
+| `npm run sincronizar [-- --forzar]` | Lee las fuentes automáticas configuradas, igual que la tarea programada |
 
 Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no admite dos procesos a la vez.
 
@@ -65,6 +67,8 @@ Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no a
 3. Se importan como cortes todas las hojas con fecha en el nombre, por ejemplo `02-12-2026`. Las hojas «CANTIDAD AGENTES» y «POR SECRETARIA» se cargan como series históricas para el gráfico de evolución.
 
 La planilla completa también se puede subir desde **Datos**, pero puede pasar el límite de 15 MB.
+
+**Las otras planillas** se leen solas. Se configuran una vez en **Datos → Fuentes automáticas**: se pega el link de cada una y se comparte con la cuenta de servicio. Ver [docs/fuentes.md](docs/fuentes.md).
 
 ### Qué se cuenta
 
@@ -85,6 +89,13 @@ Todavía no está en producción: falta el ingreso con Ciudad Digital (D-003).
 | `DATABASE_SSL` | No | `requerido` (por defecto, salvo localhost) o `desactivado` | No |
 | `ACCESO_SIN_LOGIN` | Solo para una demo | `si` deja arrancar la app en producción sin login, en una red interna controlada | No |
 | `ENCABEZADOS_SEGURIDAD` | No | `nginx` si el proxy ya pone los encabezados de seguridad | No |
+| `GOOGLE_CUENTA_SERVICIO_EMAIL` | Para las fuentes automáticas | Correo de la cuenta de servicio de solo lectura (`client_email`) | No |
+| `GOOGLE_CUENTA_SERVICIO_CLAVE` | Junto con la anterior | Clave privada de la cuenta (`private_key`, con los saltos de línea escritos como `\n`) | Sí |
+| `CRON_SECRET` | Para la tarea programada | Secreto de `/api/cron/sincronizar`, de 32 caracteres o más. Sin él, la ruta responde 401 | Sí |
+
+### Tarea programada
+
+`GET /api/cron/sincronizar` con `Authorization: Bearer <CRON_SECRET>` sincroniza todas las fuentes. Es idempotente. En Vercel: `"schedule": "0 10 * * *"` (07:00 en Tucumán). En el servidor municipal: un timer de systemd con `npm run sincronizar`, cada hora de 7 a 20. Detalle en [docs/fuentes.md](docs/fuentes.md).
 
 ### Base y migraciones
 
@@ -94,13 +105,17 @@ Todavía no está en producción: falta el ingreso con Ciudad Digital (D-003).
 
 ```
 src/
-├─ app/(tablero)/        páginas: Resumen, Dotación, Estructura, Perfil, Evolución, Datos
+├─ app/(tablero)/        páginas: nómina (Resumen, Dotación, Estructura, Perfil, Evolución), Movimientos,
+│                        Asistencia, Evaluaciones, Selección, Censo y Datos
+├─ app/api/cron/         tarea programada de sincronización
 ├─ features/tablero/     filtros por URL y consultas de los indicadores
 ├─ features/carga/       subida del Excel, importación, catálogo de convenios
-├─ domain/               lógica pura: lectura de celdas y cortes, históricos, rangos, nombres
+├─ features/sincronizacion/  lectura de Google Sheets, motor, acciones y sección de Datos
+├─ features/indicadores/ consultas de las páginas que salen de las fuentes automáticas
+├─ domain/               lógica pura: lectura de celdas, cortes, tablas y fuentes, históricos, rangos, nombres
 ├─ components/           ui.tsx (tarjetas, paneles) y graficos.tsx (SVG)
 └─ lib/                  base (PGlite / Postgres), entorno, formato de fechas y números
-scripts/                 migrar, importar la planilla, generar datos de ejemplo
+scripts/                 migrar, importar la planilla, sincronizar, generar datos de ejemplo
 supabase/migrations/     esquema
 tests/integracion/       circuito completo sobre PGlite en memoria
 ```
@@ -110,6 +125,8 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - **No se guardan** nombre y apellido, CUIL, domicilio ni teléfono, aunque vengan en el Excel. Solo se guarda lo que usan los indicadores: legajo, convenio, repartición, categoría, fecha de nacimiento, sexo, fechas de ingreso y egreso, función, localidad, título (D-004).
 - Igual son datos personales de empleados municipales (Ley 25.326): el tablero es solo para personal de Capital Humano y necesita login antes de salir de la red local (D-003).
 - RLS activado en todas las tablas. Los logs no llevan datos de agentes.
+- De las planillas sincronizadas tampoco se guardan nombres, DNI, afiliados, contactos, domicilios, CV ni diagnósticos. Del censo y de la selección, solo conteos (D-008).
+- La cuenta de Google es de solo lectura y las planillas no se hacen públicas (D-007).
 - Los archivos `.xlsx` y `.csv` están en `.gitignore`: nunca se suben al repositorio.
 
 ## 7. Documentos
@@ -118,10 +135,15 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 |---|---|
 | [docs/analisis-tablero-actual.md](docs/analisis-tablero-actual.md) | Cómo funcionaban el tablero de Data Studio y la planilla, qué problemas tenían y qué preguntas quedan abiertas |
 | [docs/DECISIONES.md](docs/DECISIONES.md) | Registro de decisiones |
+| [docs/fuentes.md](docs/fuentes.md) | Fuentes automáticas: puesta en marcha, qué se lee de cada planilla, errores |
+| [docs/PEDIDOS.md](docs/PEDIDOS.md) | Lo que hace falta de otras áreas |
 
 ## 8. Pendientes
 
 - [ ] Ingreso con Ciudad Digital y roles (D-003).
 - [x] Importar la planilla real y validar los totales contra la planilla y el Data Studio (D-006).
-- [ ] Etapa 2: controles, censo, evaluaciones, entrevistas y egresos. Hoy esas fuentes solo existen dentro del Data Studio.
+- [x] Etapa 2: sincronización de las otras planillas y sus páginas (D-007, D-008).
+- [ ] Cuenta de servicio de Google y planillas compartidas (docs/PEDIDOS.md #1 y #2). Después, revisar con las planillas reales los encabezados y los avisos de columnas faltantes.
+- [ ] Tarea programada en el despliegue elegido (Vercel Cron o timer de systemd).
+- [ ] Cuando llegue el acceso a Civitas, ver si la nómina, las altas y las bajas pueden salir de ahí (docs/PEDIDOS.md #4).
 - [ ] Despliegue: servidor, base y runbook (`docs/despliegue.md`).

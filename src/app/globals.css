@@ -138,6 +138,10 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
+  /* Los links a una sección (#titulo-fuentes) no la dejan tapada por la barra fija. */
+  [id] {
+    scroll-margin-top: 8rem;
+  }
   body {
     background: var(--color-fondo);
     color: var(--color-texto);
