@@ -1,6 +1,6 @@
 // De qué lugar se lee cada planilla, según su referencia. Sin `server-only` ni alias: también lo
 // usan el script `npm run sincronizar` y los tests.
-//   * Un ID de Google Sheets: la planilla real, con la cuenta de servicio (D-007).
+//   * Un ID de Google Sheets: la planilla real, con la cuenta de Google configurada (D-007, D-009).
 //   * «ejemplo:<fuente>:<n>»: planillas inventadas (src/domain/fuentes-ejemplo.ts). Solo en desarrollo.
 //   * «local:<archivo>.xlsx»: un archivo de .local/fuentes/. Solo en desarrollo, para probar con
 //     una planilla descargada sin pasar por Google.

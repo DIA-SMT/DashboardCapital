@@ -7,6 +7,7 @@ import { borrarCorteAccion } from "@/features/carga/actions";
 import { BotonEjemplo, FormCarga, FormConvenio } from "@/features/carga/components/formularios";
 import { convenios, cortesCargados, resumenHistorico } from "@/features/carga/consultas";
 import { SeccionFuentes } from "@/features/sincronizacion/components/seccion-fuentes";
+import { cuentaLectora } from "@/features/sincronizacion/google";
 import { estadoFuentes, ultimasSincronizaciones } from "@/features/sincronizacion/consultas";
 import { conBase } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
@@ -124,7 +125,7 @@ export default async function PaginaDatos() {
         ) : null}
       </section>
 
-      <SeccionFuentes fuentes={fuentes} historial={sincronizaciones} cuentaServicio={entorno.GOOGLE_CUENTA_SERVICIO_EMAIL} desarrollo={local} />
+      <SeccionFuentes fuentes={fuentes} historial={sincronizaciones} cuentaLectora={cuentaLectora()} desarrollo={local} />
 
       <section aria-labelledby="titulo-convenios" className="space-y-4">
         <TituloSeccion id="titulo-convenios">Convenios</TituloSeccion>

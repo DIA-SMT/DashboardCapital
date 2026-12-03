@@ -10,7 +10,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 · Nómina | Resumen, Dotación, Estructura, Perfil, Evolución, carga de cortes y migración de la planilla vieja | 🟡 Funcionando en local con los datos reales: 18 cortes, totales validados contra la planilla y el Data Studio |
-| 2 · Otras fuentes | Movimientos (altas, bajas, reubicaciones), Asistencia (controles, licencias), Evaluaciones, Selección, Censo, sincronizadas desde Google Sheets | 🟡 Funcionando en local con planillas de ejemplo. Falta la cuenta de servicio y que se compartan las planillas reales (docs/PEDIDOS.md) |
+| 2 · Otras fuentes | Movimientos (altas, bajas, reubicaciones), Asistencia (controles, licencias), Evaluaciones, Selección, Censo, sincronizadas desde Google Sheets | 🟡 Funcionando en local con planillas de ejemplo. Falta conectar la cuenta de Google de la DIA y que se compartan las planillas reales (docs/PEDIDOS.md) |
 
 ### Integraciones
 
@@ -18,7 +18,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 |---|---|---|
 | Nómina de Civitas | Manual: se sube el .xlsx exportado | Ver si Sistemas puede dar un export programado o una vista |
 | Planilla vieja (Google Sheets) | Real: `npm run importar:planilla` | Importada en local el 03/12/2026. Falta repetirlo en la base de producción |
-| Otras planillas (Google Sheets) | Automática, con cuenta de servicio de solo lectura (D-007) | Crear la cuenta y compartir las 8 planillas (docs/PEDIDOS.md #1 y #2) |
+| Otras planillas (Google Sheets) | Automática, con la cuenta de Google de la DIA y permiso de solo lectura (D-007, D-009) | Conectar la cuenta y compartir las 8 planillas (docs/PEDIDOS.md #1 y #2) |
 | Ingreso con Ciudad Digital (Cidituc) | Falta | Sin login la app no arranca en producción (D-003) |
 
 ## Stack
@@ -51,6 +51,7 @@ Para usar un Postgres real, copiá `.env.example` a `.env.local` y completá `DA
 | `npm run datos:ejemplo` | Escribe una planilla y un corte inventados en `datos-ejemplo/` para probar la carga |
 | `npm run importar:planilla -- archivo.xlsx [--reemplazar]` | Importa la planilla vieja completa (todas las hojas con fecha y los históricos) |
 | `npm run sincronizar [-- --forzar]` | Lee las fuentes automáticas configuradas, igual que la tarea programada |
+| `npm run google:autorizar -- --cuenta <correo> [--probar <link>]` | Conecta una vez la cuenta de Google de la DIA y guarda el permiso en `.env.local` (D-009) |
 
 Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no admite dos procesos a la vez.
 
@@ -68,7 +69,7 @@ Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no a
 
 La planilla completa también se puede subir desde **Datos**, pero puede pasar el límite de 15 MB.
 
-**Las otras planillas** se leen solas. Se configuran una vez en **Datos → Fuentes automáticas**: se pega el link de cada una y se comparte con la cuenta de servicio. Ver [docs/fuentes.md](docs/fuentes.md).
+**Las otras planillas** se leen solas. Se configuran una vez en **Datos → Fuentes automáticas**: se pega el link de cada una y se comparte con la cuenta de Google de la DIA. Ver [docs/fuentes.md](docs/fuentes.md).
 
 ### Qué se cuenta
 
@@ -89,7 +90,11 @@ Todavía no está en producción: falta el ingreso con Ciudad Digital (D-003).
 | `DATABASE_SSL` | No | `requerido` (por defecto, salvo localhost) o `desactivado` | No |
 | `ACCESO_SIN_LOGIN` | Solo para una demo | `si` deja arrancar la app en producción sin login, en una red interna controlada | No |
 | `ENCABEZADOS_SEGURIDAD` | No | `nginx` si el proxy ya pone los encabezados de seguridad | No |
-| `GOOGLE_CUENTA_SERVICIO_EMAIL` | Para las fuentes automáticas | Correo de la cuenta de servicio de solo lectura (`client_email`) | No |
+| `GOOGLE_OAUTH_CLIENTE_ID` | Para las fuentes automáticas | ID del cliente OAuth «App de escritorio» de la DIA | No |
+| `GOOGLE_OAUTH_CLIENTE_SECRETO` | Junto con la anterior | Secreto de ese cliente | Sí |
+| `GOOGLE_OAUTH_TOKEN` | Junto con la anterior | Permiso de lectura que guarda `npm run google:autorizar` (refresh token) | Sí |
+| `GOOGLE_OAUTH_CUENTA` | Junto con la anterior | Correo de la cuenta autorizada; lo guarda el mismo script | No |
+| `GOOGLE_CUENTA_SERVICIO_EMAIL` | Alternativa a las cuatro anteriores | Correo de una cuenta de servicio de solo lectura (`client_email`) | No |
 | `GOOGLE_CUENTA_SERVICIO_CLAVE` | Junto con la anterior | Clave privada de la cuenta (`private_key`, con los saltos de línea escritos como `\n`) | Sí |
 | `CRON_SECRET` | Para la tarea programada | Secreto de `/api/cron/sincronizar`, de 32 caracteres o más. Sin él, la ruta responde 401 | Sí |
 
@@ -126,7 +131,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - Igual son datos personales de empleados municipales (Ley 25.326): el tablero es solo para personal de Capital Humano y necesita login antes de salir de la red local (D-003).
 - RLS activado en todas las tablas. Los logs no llevan datos de agentes.
 - De las planillas sincronizadas tampoco se guardan nombres, DNI, afiliados, contactos, domicilios, CV ni diagnósticos. Del censo y de la selección, solo conteos (D-008).
-- La cuenta de Google es de solo lectura y las planillas no se hacen públicas (D-007).
+- El permiso de Google es solo de lectura de planillas, y las planillas no se hacen públicas (D-007, D-009). El token y el secreto del cliente viven en el entorno, nunca en el repositorio.
 - Los archivos `.xlsx` y `.csv` están en `.gitignore`: nunca se suben al repositorio.
 
 ## 7. Documentos
@@ -143,7 +148,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - [ ] Ingreso con Ciudad Digital y roles (D-003).
 - [x] Importar la planilla real y validar los totales contra la planilla y el Data Studio (D-006).
 - [x] Etapa 2: sincronización de las otras planillas y sus páginas (D-007, D-008).
-- [ ] Cuenta de servicio de Google y planillas compartidas (docs/PEDIDOS.md #1 y #2). Después, revisar con las planillas reales los encabezados y los avisos de columnas faltantes.
+- [ ] Conectar la cuenta de Google de la DIA y compartir las planillas (docs/PEDIDOS.md #1 y #2). Después, revisar con las planillas reales los encabezados y los avisos de columnas faltantes.
 - [ ] Tarea programada en el despliegue elegido (Vercel Cron o timer de systemd).
 - [ ] Cuando llegue el acceso a Civitas, ver si la nómina, las altas y las bajas pueden salir de ahí (docs/PEDIDOS.md #4).
 - [ ] Despliegue: servidor, base y runbook (`docs/despliegue.md`).

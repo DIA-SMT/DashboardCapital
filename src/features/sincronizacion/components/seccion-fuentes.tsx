@@ -50,12 +50,12 @@ const ESTADO_SINC: Record<string, string> = { ok: "Actualizada", "sin-cambios": 
 export function SeccionFuentes({
   fuentes,
   historial,
-  cuentaServicio,
+  cuentaLectora,
   desarrollo,
 }: {
   fuentes: EstadoFuente[];
   historial: Sincronizacion[];
-  cuentaServicio: string | undefined;
+  cuentaLectora: string | null;
   desarrollo: boolean;
 }) {
   const configuradas = fuentes.filter((f) => f.planillas.length && f.activa).length;
@@ -69,14 +69,14 @@ export function SeccionFuentes({
       </p>
       <BotonSincronizar primario deshabilitado={!configuradas} />
 
-      {cuentaServicio ? (
+      {cuentaLectora ? (
         <Aviso tipo="info" titulo="Para que el tablero pueda leer una planilla, compartila como «Lector» con este correo:">
-          <code className="rounded bg-superficie px-1.5 py-0.5 text-[13px] break-all text-institucional">{cuentaServicio}</code>
+          <code className="rounded bg-superficie px-1.5 py-0.5 text-[13px] break-all text-institucional">{cuentaLectora}</code>
           <span className="mt-1 block">En Google Sheets: Compartir → pegá el correo → Lector → sin notificar. No hace falta que la planilla sea pública.</span>
         </Aviso>
       ) : (
-        <Aviso tipo="advertencia" titulo="Falta la cuenta de servicio de Google">
-          Sin ella no se pueden leer las planillas reales. La crea la DIA y se configura en el servidor (docs/fuentes.md).
+        <Aviso tipo="advertencia" titulo="Falta conectar la cuenta de Google de la DIA">
+          Sin ella no se pueden leer las planillas reales. Se conecta una vez con npm run google:autorizar (docs/fuentes.md, «Puesta en marcha»).
           {desarrollo ? " En desarrollo podés usar «ejemplo:<fuente>:0» o «local:<archivo>.xlsx» (un archivo de .local/fuentes/)." : ""}
         </Aviso>
       )}

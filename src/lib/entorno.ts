@@ -14,7 +14,13 @@ const esquema = z.object({
   DATABASE_URL: z.string().url("DATABASE_URL tiene que ser una URL postgres://").optional(),
   DATABASE_SSL: z.enum(["requerido", "desactivado"]).optional(),
   ACCESO_SIN_LOGIN: z.enum(["si"]).optional(),
-  // Sincronización de planillas (D-007). Sin cuenta de servicio, las fuentes de Google quedan en error.
+  // Sincronización de planillas (D-007, D-009). Sin cuenta de Google, las fuentes de Google quedan en error.
+  // Cuenta de usuario de la DIA, autorizada con `npm run google:autorizar`:
+  GOOGLE_OAUTH_CLIENTE_ID: z.string().endsWith(".apps.googleusercontent.com", "GOOGLE_OAUTH_CLIENTE_ID tiene que ser el ID de cliente OAuth (termina en .apps.googleusercontent.com)").optional(),
+  GOOGLE_OAUTH_CLIENTE_SECRETO: z.string().min(10, "GOOGLE_OAUTH_CLIENTE_SECRETO parece incompleto").optional(),
+  GOOGLE_OAUTH_TOKEN: z.string().min(20, "GOOGLE_OAUTH_TOKEN parece incompleto: volvé a correr npm run google:autorizar").optional(),
+  GOOGLE_OAUTH_CUENTA: z.string().email("GOOGLE_OAUTH_CUENTA tiene que ser el correo de la cuenta autorizada").optional(),
+  // O una cuenta de servicio:
   GOOGLE_CUENTA_SERVICIO_EMAIL: z.string().email("GOOGLE_CUENTA_SERVICIO_EMAIL tiene que ser el correo de la cuenta de servicio").optional(),
   GOOGLE_CUENTA_SERVICIO_CLAVE: z.string().includes("PRIVATE KEY", { message: "GOOGLE_CUENTA_SERVICIO_CLAVE tiene que ser la clave privada (private_key del JSON)" }).optional(),
   CRON_SECRET: z.string().min(MINIMO_CRON_SECRET, `CRON_SECRET tiene que tener al menos ${MINIMO_CRON_SECRET} caracteres`).optional(),
@@ -26,6 +32,10 @@ function leer() {
     DATABASE_URL: process.env.DATABASE_URL || undefined,
     DATABASE_SSL: process.env.DATABASE_SSL || undefined,
     ACCESO_SIN_LOGIN: process.env.ACCESO_SIN_LOGIN || undefined,
+    GOOGLE_OAUTH_CLIENTE_ID: process.env.GOOGLE_OAUTH_CLIENTE_ID?.trim() || undefined,
+    GOOGLE_OAUTH_CLIENTE_SECRETO: process.env.GOOGLE_OAUTH_CLIENTE_SECRETO?.trim() || undefined,
+    GOOGLE_OAUTH_TOKEN: process.env.GOOGLE_OAUTH_TOKEN?.trim() || undefined,
+    GOOGLE_OAUTH_CUENTA: process.env.GOOGLE_OAUTH_CUENTA?.trim() || undefined,
     GOOGLE_CUENTA_SERVICIO_EMAIL: process.env.GOOGLE_CUENTA_SERVICIO_EMAIL?.trim() || undefined,
     GOOGLE_CUENTA_SERVICIO_CLAVE: process.env.GOOGLE_CUENTA_SERVICIO_CLAVE || undefined,
     CRON_SECRET: process.env.CRON_SECRET?.trim() || undefined,
@@ -43,6 +53,12 @@ function leer() {
   }
   if (Boolean(e.GOOGLE_CUENTA_SERVICIO_EMAIL) !== Boolean(e.GOOGLE_CUENTA_SERVICIO_CLAVE)) {
     throw new Error("Entorno mal configurado: GOOGLE_CUENTA_SERVICIO_EMAIL y GOOGLE_CUENTA_SERVICIO_CLAVE van juntas. Revisá .env.example.");
+  }
+  // El token y la cuenta salen juntos de npm run google:autorizar, que necesita el cliente.
+  if (Boolean(e.GOOGLE_OAUTH_TOKEN) !== Boolean(e.GOOGLE_OAUTH_CUENTA) || (e.GOOGLE_OAUTH_TOKEN && !(e.GOOGLE_OAUTH_CLIENTE_ID && e.GOOGLE_OAUTH_CLIENTE_SECRETO))) {
+    throw new Error(
+      "Entorno mal configurado: GOOGLE_OAUTH_TOKEN y GOOGLE_OAUTH_CUENTA van juntas y necesitan GOOGLE_OAUTH_CLIENTE_ID y GOOGLE_OAUTH_CLIENTE_SECRETO. Revisá .env.example.",
+    );
   }
   return { ...e, produccion, modoLocal: !e.DATABASE_URL };
 }

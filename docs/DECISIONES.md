@@ -4,6 +4,32 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-009 · Las planillas se leen con la cuenta de Google de la DIA, autorizada con OAuth
+
+**Fecha:** 2026-12-03 · **Decidió:** Dirección de Inteligencia Artificial
+
+**Contexto.** D-007 preveía una cuenta de servicio de Google para leer las planillas. La DIA ya tiene una cuenta de Google institucional propia, y una cuenta de servicio trae dos problemas:
+- Su correo (`…@….iam.gserviceaccount.com`) es externo al dominio municipal. Si Workspace restringe compartir fuera del dominio, las planillas no se le pueden compartir.
+- A las áreas les cuesta más compartir con una dirección desconocida que con la de la DIA.
+
+**Decisión.**
+- El tablero lee las planillas **como la cuenta de Google de la DIA**. La persona que la administra la autoriza una vez con `npm run google:autorizar` (cliente OAuth «App de escritorio», redirección a 127.0.0.1, PKCE). La contraseña solo se escribe en la página de Google.
+- El permiso pedido es solo `spreadsheets.readonly` (más `openid email` para confirmar qué cuenta autorizó). El tablero no puede editar, borrar ni ver otros archivos de Drive.
+- Lo que devuelve Google (refresh token) se guarda en `GOOGLE_OAUTH_TOKEN`, junto con `GOOGLE_OAUTH_CUENTA`, `GOOGLE_OAUTH_CLIENTE_ID` y `GOOGLE_OAUTH_CLIENTE_SECRETO`. Van en `.env.local` o en la configuración del servidor, nunca en el repositorio. El correo de la cuenta tampoco se escribe en el repositorio, que es público.
+- El público de la pantalla de consentimiento es **Interno**. Si fuera Externo, la app tiene que estar publicada «En producción»: en «Prueba», Google vence el permiso a los 7 días.
+- La cuenta de servicio de D-007 sigue soportada como alternativa. Si están configuradas las dos, gana la cuenta de la DIA.
+
+**Alternativas descartadas.**
+- Cuenta de servicio (D-007): queda como plan B, por la restricción de dominio.
+- Reusar la credencial de otro sistema de la DIA: mezcla permisos de proyectos distintos y no se puede revocar por separado.
+
+**Consecuencias.**
+- Si cambia la contraseña de la cuenta, o alguien revoca el acceso desde la cuenta de Google, la sincronización falla con «La autorización … se revocó o venció» y hay que volver a correr `npm run google:autorizar`. Los datos ya leídos quedan.
+- `GOOGLE_OAUTH_TOKEN` y `GOOGLE_OAUTH_CLIENTE_SECRETO` son secretos: juntos dan lectura de todas las planillas que la cuenta puede abrir. Se rotan revocando el acceso en la cuenta y autorizando de nuevo.
+- Las planillas se comparten con la cuenta de la DIA como «Lector».
+
+---
+
 ## D-008 · De las fuentes nuevas se guarda lo mínimo; del censo y de la selección, solo conteos
 
 **Fecha:** 2026-12-03 · **Decidió:** Dirección de Inteligencia Artificial
@@ -33,6 +59,8 @@ D-004 alcanza para la nómina, pero hay que decir qué pasa con estas.
 ## D-007 · Las otras planillas se leen solas desde Google Sheets
 
 **Fecha:** 2026-12-03 · **Pidió:** Dirección de Capital Humano («vamos haciendo la sincronización por Drive o Google Sheets»)
+
+> La cuenta con la que se leen las planillas cambió en D-009: ahora es la cuenta de Google de la DIA, y la cuenta de servicio queda como alternativa.
 
 **Contexto.** Las fuentes del Data Studio que no son la nómina (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección, censo) son planillas de Google que distintas áreas mantienen a mano. El relevamiento está en `docs/fuentes.md`. Pedirles que exporten y suban archivos agrega trabajo y hace que el tablero se atrase. El acceso a Civitas está en trámite. Cuando llegue, altas y bajas podrían salir de ahí.
 
