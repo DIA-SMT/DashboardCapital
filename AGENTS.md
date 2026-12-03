@@ -1,0 +1,52 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+# Tablero de Capital Humano: notas para agentes
+
+Sigue los estándares de la DIA (`estandares-dia`). Ante la duda, mandan ellos. Las excepciones están registradas en `docs/DECISIONES.md`.
+
+## Contexto
+- Qué es: el tablero de indicadores de la nómina municipal, que reemplaza a un Data Studio alimentado por una planilla manual. Área: Dirección de Capital Humano. Público: empleados de Capital Humano.
+- El sistema anterior y sus problemas están en `docs/analisis-tablero-actual.md`. Las decisiones se registran en `docs/DECISIONES.md`, arriba.
+
+## Idioma
+- UI y textos en español rioplatense con voseo («Subí», «Elegí»). Nunca «Ingrese».
+- Dominio en español: tablas, funciones, archivos. Inglés solo donde lo impone Next.
+
+## Capas
+- `app` (rutas, sin lógica) → `features/*` (`consultas.ts` server-only, `actions.ts`, `components/`) → `domain` (puro, sin IO) y `lib`.
+- `src/domain/*` y `src/features/carga/importar.ts` usan imports relativos con extensión `.ts` y nada de `@/`. Así los scripts de `scripts/` los importan con Node directo. Tampoco se usan parameter properties ni enums, porque Node solo quita los tipos.
+- Los filtros viajan en la URL (`?corte=&secretaria=&reparticion=&convenio=`) y se validan en `features/tablero/filtros.ts`. Un valor inválido se ignora; no rompe la página.
+
+## Datos
+- Un corte es la foto de la nómina en una fecha: `cortes` + `agentes_corte`. La vista `dotacion` deja solo los convenios con grupo.
+- **No guardar nunca** nombre, CUIL, domicilio ni teléfono (D-004). Si hace falta una columna nueva del Excel, se agrega a `COLUMNAS` en `src/domain/corte.ts` y se justifica en `DECISIONES.md`.
+- Nunca loguear datos de agentes.
+
+## Seguridad
+- RLS en todas las tablas. `import "server-only"` en todo lo que toque la base.
+- La app no arranca en producción sin login salvo `ACCESO_SIN_LOGIN=si` (D-003). Cuando llegue Cidituc, cada página y acción llama a `exigirUsuario()`.
+
+## Visual
+- Estilo DimTest / Applaza (D-002). Tokens en `src/app/globals.css`, nada de colores sueltos. Piezas en `src/components/ui.tsx`.
+- Gráficos en `src/components/graficos.tsx`, SVG propio (D-005). Los colores de serie van en orden fijo y siguen a la categoría: el grupo de convenio usa su índice en `GRUPOS`. Cada gráfico muestra los valores escritos o tiene una tabla.
+- Los tokens que se leen con `var()` desde atributos SVG existen porque el `@theme` es `static`. No sacarlo.
+- Accesibilidad AA: foco visible, teclado, 375 px sin desborde.
+
+## Cambios de esquema
+1. Nueva migración en `supabase/migrations/<timestamp>_<descripcion>.sql`, con RLS en las tablas nuevas.
+2. Test en `tests/integracion/`.
+3. Que sea compatible con la versión anterior: primero agregar, después borrar.
+
+## Antes de terminar
+```
+npm run verificar        # typecheck + lint + tests + tests de base + build
+```
+Si tocaste una página, mirala en el navegador con datos de ejemplo, también a 375 px.

@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/*
+ * Identidad municipal con el lenguaje visual de Applaza (como DimTest, D-002): azul del logo dominante,
+ * azul marino para títulos, celeste de apoyo, amarillo solo como acento (hojas, ondas,
+ * botón principal de las portadas), blanco como superficie. Verde y rojo solo para estados.
+ * Los tokens llevan nombres de rol; en los componentes no hay colores sueltos.
+ */
+/* «static»: los gráficos leen varios tokens con var() desde atributos SVG y estilos en línea, que
+   Tailwind no detecta; sin esto descartaría esas variables. */
+@theme static {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Outfit Variable", "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+
+  /* Pantallas muy anchas: la barra del panel muestra la marca completa y el nombre. */
+  --breakpoint-3xl: 105rem;
+
+  /* Marca */
+  --color-institucional: #09234c;
+  --color-institucional-hover: #0d2f63;
+  --color-institucional-activo: #123b78;
+  --color-institucional-texto: #c9dcf5;
+  --color-primario: #0166ff;
+  --color-primario-oscuro: #0047c2;
+  --color-celeste: #2db0ff;
+  --color-celeste-oscuro: #0479be;
+  --color-amarillo: #f4dc00;
+  --color-amarillo-texto: #7a5c00;
+  --color-superficie-azul: #eaf3ff;
+  --color-superficie-celeste: #e4f5ff;
+  --color-superficie-amarilla: #fff7d1;
+  --color-superficie-verde: #e6f7ec;
+  --color-azul-suave: #d3e4ff;
+  --color-azul-hover: #9bc9ff;
+  --color-portada-medio: #073a8f;
+
+  /* Neutros */
+  --color-fondo: #f5f8fe;
+  --color-superficie: #ffffff;
+  --color-texto: #10284d;
+  --color-texto-secundario: #51647c;
+  --color-texto-portada: #e4efff;
+  --color-texto-ingreso: #33496b;
+  --color-borde: #d8e4f5;
+  --color-borde-control: #7186a6;
+  --color-icono: #7189ad;
+
+  /* Estados */
+  --color-exito: #166534;
+  --color-exito-fondo: #eaf7ee;
+  --color-exito-borde: #9fd3b1;
+  --color-exito-solido: #15803d;
+  --color-advertencia: #8a4b00;
+  --color-advertencia-fondo: #fff4d6;
+  --color-advertencia-borde: #e9c46a;
+  --color-error: #b42318;
+  --color-error-fondo: #fdecec;
+  --color-error-borde: #f2b8b5;
+  --color-error-hover: #912018;
+  --color-info: #0047c2;
+  --color-info-fondo: #eaf3ff;
+  --color-info-borde: #b5d3ff;
+  --color-neutro-fondo: #eef2f8;
+
+  /* Gráficos: paleta categórica en orden fijo, validada para daltonismo (D-005). El color sigue
+     a la categoría, no a su posición. Los textos nunca van en estos colores. */
+  --color-serie-1: #0166ff;
+  --color-serie-2: #f47230;
+  --color-serie-3: #00b894;
+  --color-serie-4: #f2a600;
+  --color-serie-5: #ee7fac;
+  --color-serie-6: #008a17;
+  --color-serie-7: #6a4ce2;
+  --color-serie-8: #ec4647;
+  --color-serie-resto: #a9b6c8;
+  --color-grilla: #e6edf7;
+
+  /* Forma */
+  --radius-control: 0.75rem;
+  --radius-tarjeta: 1.125rem;
+  --radius-panel: 1.375rem;
+  --shadow-tarjeta: 0 2px 12px rgb(9 35 76 / 0.04);
+  --shadow-elevada: 0 6px 24px rgb(9 35 76 / 0.08);
+  --shadow-flotante: 0 20px 50px rgb(9 35 76 / 0.1);
+
+  /* Movimiento */
+  --ease-salida: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* La hoja amarilla de la marca: antecede antetítulos y títulos de sección. */
+@utility hoja {
+  display: inline-block;
+  width: 26px;
+  height: 14px;
+  flex: none;
+  border-radius: 14px 2px 14px 2px;
+  background: var(--color-amarillo);
+  transform: rotate(-8deg);
+}
+
+/* Antetítulo en mayúsculas con la hoja delante. */
+@utility antetitulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  &::before {
+    content: "";
+    width: 26px;
+    height: 14px;
+    flex: none;
+    border-radius: 14px 2px 14px 2px;
+    background: var(--color-amarillo);
+    transform: rotate(-8deg);
+  }
+}
+
+/* Portada (héroe) azul de las páginas de inicio. */
+@utility fondo-portada {
+  background:
+    radial-gradient(ellipse at 85% 20%, rgb(45 176 255 / 0.5), transparent 50%),
+    linear-gradient(115deg, var(--color-institucional) 0%, var(--color-portada-medio) 42%, var(--color-primario) 100%);
+}
+
+/* Portada clara de las pantallas de ingreso. */
+@utility fondo-ingreso {
+  background:
+    radial-gradient(circle at 88% 10%, rgb(45 176 255 / 0.22), transparent 42%),
+    linear-gradient(165deg, #ffffff 0%, #eef5ff 55%, #d9eaff 100%);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

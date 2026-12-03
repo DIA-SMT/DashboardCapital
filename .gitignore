@@ -1,0 +1,33 @@
+# dependencias
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# base local y archivos generados (pueden tener datos de agentes)
+/.local/
+/datos-ejemplo/
+*.xlsx
+*.xls
+*.csv
+
+# tests
+/coverage
+/test-results/
+
+# entorno
+.env*
+!.env.example
+*.pem
+
+# sistema
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# herramientas locales
+/.claude/
