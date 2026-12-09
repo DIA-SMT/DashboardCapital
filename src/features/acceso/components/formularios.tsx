@@ -75,13 +75,27 @@ export function FormIngreso({ destino, motivo }: { destino?: string; motivo?: st
   );
 }
 
-export function FormCambiarClave() {
+export function FormCambiarClave({ pedirActual = false }: { pedirActual?: boolean }) {
   const [estado, cambiar, enviando] = useActionState<EstadoAcceso | null, FormData>(cambiarClaveAccion, null);
   const e = estado?.errores ?? {};
   const ayuda = "Al menos 6 caracteres.";
   return (
     <form action={cambiar} className="space-y-4" noValidate>
       {estado?.error ? <Aviso tipo="error">{estado.error}</Aviso> : null}
+      {pedirActual ? (
+        <Campo id="actual" etiqueta="Contraseña actual" error={e.actual}>
+          <input
+            id="actual"
+            name="actual"
+            type="password"
+            autoComplete="current-password"
+            required
+            aria-invalid={e.actual ? true : undefined}
+            aria-describedby={describir("actual", e.actual)}
+            className={CLASE_CONTROL}
+          />
+        </Campo>
+      ) : null}
       <Campo id="nueva" etiqueta="Contraseña nueva" error={e.nueva} ayuda={ayuda}>
         <input
           id="nueva"

@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { conBase } from "@/lib/db";
 import { COOKIE_SESION, firmarSesion, opcionesCookie, verificarSesion } from "./tokens";
@@ -14,18 +14,19 @@ export interface Usuario {
   usuario: string;
   nombre: string;
   debeCambiarClave: boolean;
+  administra: boolean;
 }
 
 export const leerUsuario = cache(async (): Promise<Usuario | null> => {
   const datos = await verificarSesion((await cookies()).get(COOKIE_SESION)?.value);
   if (!datos) return null;
   const [u] = await conBase((q) =>
-    q<{ id: string; usuario: string; nombre: string; debe_cambiar_clave: boolean }>(
-      "select id, usuario, nombre, debe_cambiar_clave from usuarios where id = $1 and activo and sesion_version = $2",
+    q<{ id: string; usuario: string; nombre: string; debe_cambiar_clave: boolean; administra: boolean }>(
+      "select id, usuario, nombre, debe_cambiar_clave, administra from usuarios where id = $1 and activo and sesion_version = $2",
       [datos.sub, datos.sv],
     ),
   );
-  return u ? { id: u.id, usuario: u.usuario, nombre: u.nombre, debeCambiarClave: u.debe_cambiar_clave } : null;
+  return u ? { id: u.id, usuario: u.usuario, nombre: u.nombre, debeCambiarClave: u.debe_cambiar_clave, administra: u.administra } : null;
 });
 
 /**
@@ -36,6 +37,13 @@ export async function exigirUsuario(): Promise<Usuario> {
   const u = await leerUsuario();
   if (!u) redirect("/ingresar");
   if (u.debeCambiarClave) redirect("/cambiar-clave");
+  return u;
+}
+
+/** Para la sección Usuarios (D-014): a quien no administra le responde «no existe». */
+export async function exigirAdministrador(): Promise<Usuario> {
+  const u = await exigirUsuario();
+  if (!u.administra) notFound();
   return u;
 }
 

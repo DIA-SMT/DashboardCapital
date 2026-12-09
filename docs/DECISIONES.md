@@ -4,6 +4,23 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-014 · Sección Usuarios para quienes administran
+
+**Fecha:** 2026-12-09 · **Pidió:** Dirección de Capital Humano · **Decidió:** Dirección de Inteligencia Artificial
+
+**Contexto.** Con D-012, crear una cuenta o restablecer una contraseña pedía entrar a la VPS y correr un script.
+
+**Decisión.**
+- Las cuentas tienen una marca `administra`. Solo esas cuentas ven la sección **Usuarios**, en el menú de la cuenta. Ahí crean cuentas, restablecen contraseñas, dan o quitan la administración y activan o desactivan cuentas. Para el resto, la página responde «no existe».
+- La contraseña temporal aparece una sola vez en pantalla, a quien administra, y no se guarda ni se registra.
+- Nadie puede desactivar su propia cuenta ni quitarse la administración, y siempre queda al menos una cuenta activa que administra.
+- Para cambiar la contraseña desde el menú de la cuenta hay que escribir la actual, con el mismo límite de intentos que el ingreso. Con la contraseña temporal no se pide.
+- `npm run usuarios` sigue para la primera cuenta y para cuando nadie que administre puede entrar.
+
+**Consecuencias.** Quien administra puede entrar como otra persona restableciéndole la contraseña: la persona se entera porque su contraseña deja de andar.
+
+---
+
 ## D-013 · Sexo, edad, localidad y título del corte de Civitas salen del último corte subido a mano
 
 **Fecha:** 2026-12-09 · **Pidió:** Dirección de Capital Humano

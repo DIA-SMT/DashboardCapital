@@ -10,7 +10,7 @@ import { cambiarClave, comprobarIngreso, normalizarUsuario } from "./ingreso";
 
 export interface EstadoAcceso {
   error?: string;
-  errores?: Partial<Record<"usuario" | "clave" | "nueva" | "repetida", string>>;
+  errores?: Partial<Record<"usuario" | "clave" | "actual" | "nueva" | "repetida", string>>;
   usuario?: string;
 }
 
@@ -49,12 +49,24 @@ export async function salirAccion() {
 export async function cambiarClaveAccion(_: EstadoAcceso | null, form: FormData): Promise<EstadoAcceso> {
   const u = await leerUsuario();
   if (!u) redirect("/ingresar");
+  const db = await baseDirecta();
+  // Con una contraseña propia, cambiarla pide la actual (con el mismo límite de intentos del ingreso).
+  // Con la temporal no: acaba de escribirla para entrar.
+  if (!u.debeCambiarClave) {
+    const actual = String(form.get("actual") ?? "").slice(0, LARGO_MAXIMO_CLAVE + 1);
+    if (!actual) return { error: "Revisá los datos marcados.", errores: { actual: "Escribí tu contraseña actual." } };
+    const r = await comprobarIngreso(db, u.usuario, actual, await ipDelPedido());
+    if (!r.ok) {
+      log("acceso.cambio_rechazado", { motivo: r.motivo });
+      return r.motivo === "limite" ? { error: MENSAJES.limite } : { error: "Revisá los datos marcados.", errores: { actual: "No es tu contraseña actual." } };
+    }
+  }
   const nueva = String(form.get("nueva") ?? "");
   const repetida = String(form.get("repetida") ?? "");
   const problemas = problemasDeClave(nueva);
   if (problemas.length) return { error: "Revisá la contraseña nueva.", errores: { nueva: problemas[0] } };
   if (nueva !== repetida) return { error: "Revisá la contraseña nueva.", errores: { repetida: "No coincide con la contraseña nueva." } };
-  const version = await cambiarClave(await baseDirecta(), u.id, nueva);
+  const version = await cambiarClave(db, u.id, nueva);
   // Cambiar la contraseña cierra las otras sesiones; esta sigue con la versión nueva.
   await emitirSesion(u.id, version);
   redirect("/");

@@ -83,11 +83,12 @@ Requisitos de la VPS: Node 22.18 o más nuevo, pm2, Postgres, nginx y certbot. Y
 
 ## Cuentas
 
-Las crea quien administra el tablero, en la VPS. La contraseña temporal se muestra una sola vez en esa terminal: no pasa por el chat ni queda guardada. Se la pasás a la persona por un canal privado y, al ingresar, el tablero le pide que elija una propia.
+Lo normal es manejarlas desde el tablero, en **Usuarios** (menú de la cuenta, arriba a la derecha), con una cuenta que administra (D-014). El script de la VPS queda para la primera cuenta y para cuando nadie que administre puede entrar. Con el script, la contraseña temporal se muestra una sola vez en esa terminal: no pasa por el chat ni queda guardada. Se la pasás a la persona por un canal privado y, al ingresar, el tablero le pide que elija una propia.
 
 ```bash
 cd /srv/tablero-capital/actual
-sudo -u tablerocapital -H npm run usuarios -- crear --usuario correo@smt.gob.ar --nombre "Nombre Apellido"
+sudo -u tablerocapital -H npm run usuarios -- crear --usuario correo@smt.gob.ar --nombre "Nombre Apellido" --administra
+sudo -u tablerocapital -H npm run usuarios -- administra --usuario correo@smt.gob.ar    # puede usar la sección Usuarios
 sudo -u tablerocapital -H npm run usuarios -- restablecer --usuario correo@smt.gob.ar   # se olvidó la contraseña
 sudo -u tablerocapital -H npm run usuarios -- desactivar --usuario correo@smt.gob.ar    # ya no trabaja en el área
 sudo -u tablerocapital -H npm run usuarios -- listar

@@ -46,3 +46,34 @@ describe("ingreso", () => {
     expect(await comprobarIngreso(db, "ana@smt.gob.ar", "mi clave nueva", "10.0.0.9")).toEqual({ ok: false, motivo: "limite" });
   });
 });
+
+describe("cuentas (sección Usuarios, D-014)", () => {
+  it("crea con contraseña temporal, no repite correo y restablece cerrando sesiones", async () => {
+    const { crearCuenta, restablecerCuenta } = await import("@/features/acceso/cuentas");
+    const r = await crearCuenta(db, { usuario: "  Caro@SMT.gob.ar ", nombre: "Caro  Díaz", administra: true });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.usuario).toBe("caro@smt.gob.ar");
+    expect(await comprobarIngreso(db, "caro@smt.gob.ar", r.temporal, "10.1.0.1")).toMatchObject({ ok: true, debeCambiarClave: true });
+    expect(await crearCuenta(db, { usuario: "caro@smt.gob.ar", nombre: "Otra" })).toMatchObject({ ok: false });
+    expect(await crearCuenta(db, { usuario: "no-es-correo", nombre: "X" })).toMatchObject({ ok: false });
+    const otra = await restablecerCuenta(db, r.id);
+    if (!otra.ok) throw new Error(otra.error);
+    expect(await comprobarIngreso(db, "caro@smt.gob.ar", r.temporal, "10.1.0.1")).toEqual({ ok: false, motivo: "credenciales" });
+    const [{ sesion_version }] = await db.query<{ sesion_version: number }>("select sesion_version from usuarios where id = $1", [r.id]);
+    expect(sesion_version).toBe(2);
+  });
+
+  it("nunca deja el tablero sin quien administre, y nadie se desactiva a sí mismo", async () => {
+    const { cambiarCuenta, idDeCuenta } = await import("@/features/acceso/cuentas");
+    const caro = (await idDeCuenta(db, "caro@smt.gob.ar"))!;
+    const ana = (await idDeCuenta(db, "ana@smt.gob.ar"))!;
+    await db.query("update usuarios set administra = false where id <> $1", [caro]);
+    expect(await cambiarCuenta(db, caro, { administra: false }, ana)).toMatchObject({ ok: false });
+    expect(await cambiarCuenta(db, caro, { activo: false }, ana)).toMatchObject({ ok: false });
+    expect(await cambiarCuenta(db, ana, { activo: false }, ana)).toMatchObject({ ok: false });
+    expect(await cambiarCuenta(db, ana, { administra: true }, caro)).toEqual({ ok: true });
+    expect(await cambiarCuenta(db, caro, { activo: false }, ana)).toEqual({ ok: true });
+    const [c] = await db.query<{ activo: boolean; sesion_version: number }>("select activo, sesion_version from usuarios where id = $1", [caro]);
+    expect(c).toEqual({ activo: false, sesion_version: 3 });
+  });
+});

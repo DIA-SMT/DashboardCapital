@@ -8,14 +8,18 @@ import {
   Award,
   Building2,
   ChartLine,
+  ChevronDown,
+  CircleUserRound,
   ClipboardCheck,
   Database,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
   NotebookPen,
   UserRoundPlus,
   UserRoundSearch,
+  UserRoundCog,
   UsersRound,
   X,
   type LucideIcon,
@@ -56,7 +60,77 @@ const DE_NOMINA = new Set(NOMINA.map((i) => i.href));
  * secciones de la nómina, una fila de pestañas debajo. Debajo de 1024 px las secciones pasan a un
  * menú que entra desde la derecha.
  */
-export function Navegacion({ nombre }: { nombre: string }) {
+/**
+ * Menú de la cuenta en la barra (desde 1024 px): cambiar la contraseña, Usuarios para quien
+ * administra (D-014) y Salir. Se cierra con Escape, al hacer clic afuera o al elegir algo.
+ */
+function MenuCuenta({ nombre, administra }: { nombre: string; administra: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const afuera = (e: PointerEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAbierto(false);
+        boton.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", afuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", afuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
+  const opcion =
+    "flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-semibold text-institucional hover:bg-superficie-azul hover:text-primario";
+  return (
+    <div ref={caja} className="relative hidden shrink-0 lg:block">
+      <button
+        ref={boton}
+        type="button"
+        onClick={() => setAbierto((a) => !a)}
+        aria-expanded={abierto}
+        aria-controls="menu-cuenta"
+        className="inline-flex h-11 max-w-44 items-center gap-2 rounded-[14px] border border-borde bg-superficie px-3 text-[14px] font-semibold text-institucional hover:bg-superficie-azul hover:text-primario"
+      >
+        <CircleUserRound aria-hidden="true" className="size-[18px] shrink-0" />
+        <span className="truncate">{nombre.split(" ")[0]}</span>
+        <span className="sr-only">: menú de tu cuenta</span>
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
+      </button>
+      <div
+        id="menu-cuenta"
+        hidden={!abierto}
+        className="absolute top-[calc(100%+8px)] right-0 z-50 w-64 rounded-2xl border border-borde bg-superficie p-2 shadow-[0_16px_45px_rgb(9_35_76/0.16)]"
+      >
+        <p className="truncate px-3 pt-1.5 pb-2 text-sm text-texto-secundario">Ingresaste como {nombre}</p>
+        <Link href="/cambiar-clave" onClick={() => setAbierto(false)} className={opcion}>
+          <KeyRound aria-hidden="true" className="size-4 text-icono" />
+          Cambiar mi contraseña
+        </Link>
+        {administra ? (
+          <Link href="/usuarios" onClick={() => setAbierto(false)} className={opcion}>
+            <UserRoundCog aria-hidden="true" className="size-4 text-icono" />
+            Usuarios
+          </Link>
+        ) : null}
+        <form action={salirAccion} className="mt-1 border-t border-borde pt-1">
+          <button type="submit" className={opcion}>
+            <LogOut aria-hidden="true" className="size-4 text-icono" />
+            Salir
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function Navegacion({ nombre, administra }: { nombre: string; administra: boolean }) {
   const ruta = usePathname();
   const params = useSearchParams();
   const [abierto, setAbierto] = useState(false);
@@ -137,16 +211,7 @@ export function Navegacion({ nombre }: { nombre: string }) {
               ))}
             </ul>
           </nav>
-          <form action={salirAccion} className="hidden shrink-0 lg:block">
-            <button
-              type="submit"
-              title={`Ingresaste como ${nombre}`}
-              className="inline-flex h-11 items-center gap-2 rounded-[14px] border border-borde bg-superficie px-3.5 text-[14px] font-semibold text-institucional hover:bg-superficie-azul hover:text-primario"
-            >
-              <LogOut aria-hidden="true" className="size-4" />
-              Salir
-            </button>
-          </form>
+          <MenuCuenta nombre={nombre} administra={administra} />
 
           <button
             ref={botonMenu}
@@ -224,6 +289,10 @@ export function Navegacion({ nombre }: { nombre: string }) {
         </nav>
         <form action={salirAccion} className="mt-auto border-t border-borde pt-4">
           <p className="mb-2 truncate text-sm text-texto-secundario">Ingresaste como {nombre}</p>
+          <ul className="mb-3">
+            {enlaceMenu({ href: "/cambiar-clave", texto: "Cambiar mi contraseña", icono: KeyRound })}
+            {administra ? enlaceMenu({ href: "/usuarios", texto: "Usuarios", icono: UserRoundCog }) : null}
+          </ul>
           <button
             type="submit"
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] border border-borde bg-superficie px-4 text-[15px] font-bold text-institucional hover:bg-superficie-azul hover:text-primario"

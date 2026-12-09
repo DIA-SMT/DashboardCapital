@@ -11,7 +11,7 @@ export default async function LayoutTablero({ children }: { children: React.Reac
     <div className="flex min-h-dvh flex-col bg-fondo">
       {/* La barra lee los filtros de la URL para conservarlos al cambiar de sección. */}
       <Suspense fallback={<div className="h-[73px] border-b border-borde bg-superficie" />}>
-        <Navegacion nombre={usuario.nombre} />
+        <Navegacion nombre={usuario.nombre} administra={usuario.administra} />
       </Suspense>
       <main id="contenido" className="flex-1 pb-12">
         {children}
