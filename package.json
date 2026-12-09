@@ -19,7 +19,8 @@
     "datos:ejemplo": "node scripts/datos-ejemplo.mjs",
     "importar:planilla": "node --max-old-space-size=4096 --env-file-if-exists=.env.local scripts/importar-planilla.mjs",
     "sincronizar": "node --env-file-if-exists=.env.local scripts/sincronizar.mjs",
-    "google:autorizar": "node --env-file-if-exists=.env.local scripts/google-autorizar.mjs"
+    "google:autorizar": "node --env-file-if-exists=.env.local scripts/google-autorizar.mjs",
+    "civitas:certificado": "node --env-file-if-exists=.env.local scripts/civitas-certificado.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.16",
@@ -27,6 +28,7 @@
     "@fontsource-variable/outfit": "5.3.0",
     "exceljs": "4.4.0",
     "lucide-react": "1.59.0",
+    "mssql": "12.8.4",
     "next": "16.4.6",
     "postgres": "3.4.9",
     "react": "19.3.0",
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/mssql": "12.3.2",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

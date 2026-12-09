@@ -28,6 +28,7 @@ Sigue los estándares de la DIA (`estandares-dia`). Ante la duda, mandan ellos. 
 ## Datos
 - Un corte es la foto de la nómina en una fecha: `cortes` + `agentes_corte`. La vista `dotacion` deja solo los convenios con grupo.
 - **No guardar nunca** nombre, CUIL, domicilio ni teléfono (D-004). Si hace falta una columna nueva del Excel, se agrega a `COLUMNAS` en `src/domain/corte.ts` y se justifica en `DECISIONES.md`.
+- La nómina, las altas y las bajas también se leen de la base de Civitas (D-010, `src/domain/civitas.ts`). De ahí se leen solo códigos y fechas laborales y los nombres de los catálogos: nunca nombre, documento, CUIL, domicilio, CBU, sueldos ni embargos.
 - Las otras planillas se sincronizan desde Google Sheets con la cuenta de la DIA (D-007, D-009, `docs/fuentes.md`). Qué columnas se leen está en `src/domain/fuentes.ts`. Nunca nombres, DNI, afiliados, contactos, domicilios, CV ni textos libres; del censo y de la selección, solo conteos (D-008). Si cambia la interpretación, subir `VERSION_INTERPRETACION` en `src/features/sincronizacion/motor.ts`.
 - Nunca loguear datos de agentes.
 

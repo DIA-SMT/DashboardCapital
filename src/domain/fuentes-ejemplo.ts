@@ -198,6 +198,8 @@ function censo(r: Azar): Libro {
 
 /** Planillas de ejemplo de una fuente. Las de licencias y selección son dos, como en la realidad. */
 export function librosEjemplo(fuente: FuenteId): Libro[] {
+  // Civitas no tiene planillas de ejemplo: un corte inventado se mezclaría con los reales.
+  if (fuente === "civitas") return [];
   const r = azar(2026 + fuente.length * 97);
   switch (fuente) {
     case "altas":

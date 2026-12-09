@@ -7,6 +7,7 @@ import { borrarCorteAccion } from "@/features/carga/actions";
 import { BotonEjemplo, FormCarga, FormConvenio } from "@/features/carga/components/formularios";
 import { convenios, cortesCargados, resumenHistorico } from "@/features/carga/consultas";
 import { SeccionFuentes } from "@/features/sincronizacion/components/seccion-fuentes";
+import { conexionCivitas } from "@/features/sincronizacion/civitas";
 import { cuentaLectora } from "@/features/sincronizacion/google";
 import { estadoFuentes, ultimasSincronizaciones } from "@/features/sincronizacion/consultas";
 import { conBase } from "@/lib/db";
@@ -31,7 +32,7 @@ export default async function PaginaDatos() {
       <EncabezadoPagina
         antetitulo="Datos"
         titulo="Datos del tablero"
-        descripcion="La nómina de Civitas se sube acá cada vez que se exporta. El resto de las planillas de Capital Humano se leen solas desde Google Sheets (abajo, en Fuentes automáticas)."
+        descripcion="La nómina se puede leer sola de Civitas o subir acá cada vez que se exporta. El resto de las planillas de Capital Humano se leen solas desde Google Sheets (abajo, en Fuentes automáticas)."
       />
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -40,7 +41,9 @@ export default async function PaginaDatos() {
         </Panel>
         <Panel titulo="Cómo se cuenta" className="lg:col-span-2">
           <ul className="list-disc space-y-2 pl-5 text-sm text-texto">
-            <li>Cada archivo es un <strong>corte</strong>: la foto de la nómina en una fecha.</li>
+            <li>
+              Cada archivo es un <strong>corte</strong>: la foto de la nómina en una fecha. Con Civitas en uso, queda un corte por mes.
+            </li>
             <li>
               La <strong>dotación</strong> son los agentes cuyo convenio se cuenta (planta permanente, contratados, docentes, funcionarios, gabinete y temporarios). Proceso de
               baja y adscriptos quedan afuera; se cambia abajo, en Convenios.
@@ -125,7 +128,7 @@ export default async function PaginaDatos() {
         ) : null}
       </section>
 
-      <SeccionFuentes fuentes={fuentes} historial={sincronizaciones} cuentaLectora={cuentaLectora()} desarrollo={local} />
+      <SeccionFuentes fuentes={fuentes} historial={sincronizaciones} cuentaLectora={cuentaLectora()} civitasConectada={conexionCivitas() !== null} desarrollo={local} />
 
       <section aria-labelledby="titulo-convenios" className="space-y-4">
         <TituloSeccion id="titulo-convenios">Convenios</TituloSeccion>

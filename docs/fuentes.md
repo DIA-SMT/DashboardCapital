@@ -1,6 +1,48 @@
-# Fuentes automáticas (planillas de Google)
+# Fuentes automáticas (Civitas y planillas de Google)
 
-Además de la nómina de Civitas, que se sube a mano en **Datos**, el tablero lee solo las planillas de Google Sheets que ya usa Capital Humano. Las relevamos del Data Studio anterior el 03/12/2026. Las decisiones están en [DECISIONES.md](DECISIONES.md): D-007 (cómo se sincroniza), D-008 (qué se guarda) y D-009 (con qué cuenta se lee).
+El tablero lee solo la base de Civitas (nómina, altas y bajas, D-010) y las planillas de Google Sheets que ya usa Capital Humano. La nómina también se puede seguir subiendo a mano en **Datos**. Las relevamos del Data Studio anterior el 03/12/2026. Las decisiones están en [DECISIONES.md](DECISIONES.md): D-007 (cómo se sincroniza), D-008 (qué se guarda), D-009 (con qué cuenta se lee) y D-010 (Civitas).
+
+## Civitas (nómina, altas y bajas)
+
+Desde D-010, la nómina, las altas y las bajas se pueden leer directo de la base de Civitas (SQL Server, base `GRH_TUCUMAN`), sin subir el export.
+
+**Qué se lee** (solo eso, aunque el usuario de la base pueda ver más):
+
+| Tabla de Civitas | Columnas | Para qué |
+|---|---|---|
+| `LEGAJO` | `LEGA_12` legajo, `IDPERSONA` (en memoria, se descarta), `CODI_02` convenio, `CODI_03` situación, `CODI_07` repartición, `CODI_17` lugar de trabajo, `CODI_10` categoría, `A_CODI` agrupamiento, `ANTA_12` antigüedad, `FING_12` ingreso, `FEGR_12` egreso, `FFIC_12` fin de contrato, `FEUL_12` última liquidación, `CODI_29` motivo de baja | Nómina, altas y bajas |
+| `CONVENIO` | `CODI_02`, `DETA_02` | Nombre del convenio en Movimientos |
+| `SECTORES` | `CODI_07`, `DETA_07`, `SEC_12` | Nombre de la repartición y su secretaría |
+| `secretarias_cabe` | `sec_12`, `deta_12` | Nombre completo de la secretaría |
+| `LUPAGO` | `CODI_17`, `DETA_17` | Nombre del lugar de trabajo |
+| `MOTIBAJA` | `CODI_29`, `DETA_29` | Motivo de baja |
+| `LEGAJO_JRN` | `LEGA_12`, `CODI_02`, `CODI_07`, `fecha_hora` (nunca `usuario`) | Convenio y repartición que tenía un legajo antes de pasar al convenio 5 |
+
+**Cómo se arma** (`src/domain/civitas.ts`):
+- **Nómina:** legajos sin egreso (o con egreso futuro), liquidados desde el mes anterior a la última liquidación, sin el segundo cargo de un docente (convenio 16) que ya está con otro legajo. Con esa regla salen los mismos 4.549 legajos del export del 02/12/2026.
+- **Un corte por mes:** cada lectura reemplaza el corte de Civitas del mes en curso, con la fecha del día. Un corte subido a mano no se pisa.
+- **Altas y bajas:** las de los últimos tres años (desde el 1 de enero), por fecha de ingreso y de egreso, de los convenios que se cuentan en la dotación, sin el 16 (segundo cargo) ni el 17 (locaciones). Mientras Civitas esté en uso, las planillas de altas y bajas no se leen.
+- **Bajas del convenio 5:** Civitas da de baja pasando el legajo al convenio 5 («pagos pendientes»), con egreso y motivo. El convenio y la repartición que tenía antes salen del historial `LEGAJO_JRN`, que empieza en julio de 2025. Las bajas anteriores quedan sin convenio, y la sincronización lo avisa.
+
+**Qué falta:** sexo, fecha de nacimiento, localidad, título y función están en otra base (`personas_produccion`). En los cortes de Civitas esos indicadores quedan vacíos (docs/PEDIDOS.md #4).
+
+**Puesta en marcha:**
+1. En `.env.local` (o en el servidor): `CIVITAS_SERVIDOR`, `CIVITAS_PUERTO`, `CIVITAS_USUARIO` y `CIVITAS_CONTRASENA`. La base por defecto es `GRH_TUCUMAN` (`CIVITAS_BASE`).
+2. `npm run civitas:certificado`, desde la red municipal. El servidor usa el certificado que SQL Server genera solo (`SSL_Self_Signed_Fallback`), que no es de ninguna CA:
+   - el script lo lee como `openssl s_client`, sin mandar el usuario ni la contraseña, y corta antes del login;
+   - lo guarda en `.local/civitas.pem` y escribe `CIVITAS_CERTIFICADO` y `CIVITAS_NOMBRE_CERTIFICADO` en `.env.local`;
+   - muestra la huella SHA-256. Si se puede, conviene compararla con la que ve Sistemas en el servidor.
+
+   El tablero siempre comprueba el certificado. SQL Server lo regenera cada vez que se reinicia el servicio: entonces la sincronización avisa y hay que volver a correr el script.
+3. En **Datos → Fuentes automáticas → Civitas → Configurar**: tildar «Tomar la nómina, las altas y las bajas de Civitas» y **Guardar y sincronizar**.
+
+| Mensaje en Datos | Qué hacer |
+|---|---|
+| «Civitas rechazó el usuario o la contraseña…» | Revisar `CIVITAS_USUARIO` y `CIVITAS_CONTRASENA` |
+| «No se pudo comprobar el certificado del servidor de Civitas…» | Volver a correr `npm run civitas:certificado` (paso 2) y copiar el archivo y las variables al servidor del tablero |
+| «No se pudo conectar con el servidor de Civitas…» | Revisar servidor y puerto, y que el lugar donde corre el tablero llegue a la base |
+| «El usuario de Civitas no tiene permiso para leer…» | Pedirle a Sistemas permiso de lectura sobre las siete tablas de arriba |
+| «Ya hay un corte subido a mano con fecha …» | Borrar ese corte en Datos, o esperar al día siguiente |
 
 ## Cómo funciona
 
@@ -95,13 +137,14 @@ Del censo se usa la hoja con más respuestas, porque la planilla tiene dos copia
 
 | Página | Fuentes |
 |---|---|
-| Movimientos | Altas, Bajas, Reubicaciones |
+| Resumen, Dotación, Estructura, Perfil, Evolución | Civitas (si está en uso; si no, los cortes subidos a mano) |
+| Movimientos | Altas, Bajas (de Civitas, si está en uso), Reubicaciones |
 | Asistencia | Controles de personal, Licencias médicas |
 | Evaluaciones | Evaluaciones |
 | Selección | Selección de personal |
 | Censo | Censo 2024 |
 
-Las **altas y bajas de Movimientos** salen de las planillas de Civitas, con fecha y motivo. Las de **Evolución** salen de comparar los legajos de un corte con los del anterior. Pueden no coincidir: un pase entre convenios aparece en Evolución y no en las planillas.
+Las **altas y bajas de Movimientos** salen de Civitas (o de sus planillas), con fecha y motivo. Las de **Evolución** salen de comparar los legajos de un corte con los del anterior. Pueden no coincidir: un pase entre convenios aparece en Evolución y no en las planillas.
 
 ## En desarrollo
 

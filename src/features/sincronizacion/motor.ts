@@ -4,8 +4,11 @@
 import { createHash } from "node:crypto";
 import type { Ejecutor } from "../../lib/db/esquema.ts";
 import { log } from "../../lib/log.ts";
+import { interpretarCivitas } from "../../domain/civitas.ts";
 import type { Aviso } from "../../domain/corte.ts";
 import { FUENTES, FuenteIncompatible, interpretarFuente, type Datos, type FuenteId, type Libro } from "../../domain/fuentes.ts";
+import { fecha as formatoFecha, hoyIso } from "../../lib/fechas.ts";
+import { guardarCorte } from "../carga/importar.ts";
 
 /** Lee una planilla a partir de su referencia (ID de Google Sheets, «ejemplo:…», «local:…»). */
 export type Lector = (referencia: string) => Promise<Libro>;
@@ -37,9 +40,22 @@ export class ErrorLectura extends Error {
 }
 
 /** Reemplaza los datos de una fuente. Va dentro de la transacción de quien llama. */
-export async function guardarDatos(db: Ejecutor, datos: Datos): Promise<number> {
+export async function guardarDatos(db: Ejecutor, datos: Datos, avisos: Aviso[] = []): Promise<number> {
   const json = (filas: unknown[]) => JSON.stringify(filas);
   switch (datos.fuente) {
+    case "civitas": {
+      // Un corte por mes (D-010): el de Civitas del mes en curso se reemplaza. Un corte subido a
+      // mano no se toca.
+      await db.query("delete from cortes where origen = 'civitas' and date_trunc('month', fecha) = date_trunc('month', $1::date)", [datos.fecha]);
+      const [manual] = await db.query("select 1 from cortes where fecha = $1", [datos.fecha]);
+      if (manual) {
+        throw new ErrorLectura("civitas-corte-manual", `Ya hay un corte subido a mano con fecha ${formatoFecha(datos.fecha)}. Borralo en Datos si querés que lo reemplace el de Civitas.`);
+      }
+      await guardarCorte(db, { fecha: datos.fecha, archivo: "Civitas (sincronización)", agentes: datos.filas, avisos, origen: "civitas" });
+      await db.query("delete from movimientos");
+      await db.query("insert into movimientos select * from jsonb_populate_recordset(null::movimientos, $1::text::jsonb)", [json(datos.movimientos)]);
+      break;
+    }
     case "altas":
     case "bajas": {
       const tipo = datos.fuente === "altas" ? "alta" : "baja";
@@ -99,7 +115,7 @@ export async function sincronizarFuente(
   db: Ejecutor,
   fuente: FuenteId,
   lector: Lector,
-  { origen = "manual", forzar = false }: { origen?: "automatica" | "manual"; forzar?: boolean } = {},
+  { origen = "manual", forzar = false, hoy = hoyIso() }: { origen?: "automatica" | "manual"; forzar?: boolean; hoy?: string } = {},
 ): Promise<ResultadoSincronizacion> {
   const [config] = await db.query<{ planillas: string[]; activa: boolean; huella: string | null; estado: Estado | null }>(
     "select planillas, activa, huella, estado from fuentes where id = $1",
@@ -108,6 +124,10 @@ export async function sincronizarFuente(
   if (!config || !config.planillas.length || !config.activa) {
     return { fuente, estado: "sin-configurar", filas: 0, mensaje: "No tiene planillas configuradas o está pausada.", avisos: [] };
   }
+  // Con Civitas en uso, las altas y bajas salen de ahí: las planillas no las pisan (D-010).
+  if ((fuente === "altas" || fuente === "bajas") && (await civitasEnUso(db))) {
+    return { fuente, estado: "sin-configurar", filas: 0, mensaje: "Las altas y bajas salen de Civitas: esta planilla no se lee.", avisos: [] };
+  }
   const [{ id: registro }] = await db.query<{ id: number }>("insert into sincronizaciones (fuente, origen) values ($1, $2) returning id", [fuente, origen]);
 
   let resultado: ResultadoSincronizacion;
@@ -115,18 +135,39 @@ export async function sincronizarFuente(
   try {
     const libros: Libro[] = [];
     for (const ref of config.planillas) libros.push(await lector(ref));
-    huella = createHash("sha256").update(`v${VERSION_INTERPRETACION}`).update(JSON.stringify(libros)).digest("hex");
+    // En Civitas entra el mes: al empezar uno nuevo se arma su corte aunque nada haya cambiado.
+    huella = createHash("sha256")
+      .update(`v${VERSION_INTERPRETACION}`)
+      .update(fuente === "civitas" ? hoy.slice(0, 7) : "")
+      .update(JSON.stringify(libros))
+      .digest("hex");
     if (!forzar && huella === config.huella && config.estado !== "error") {
       const [{ filas }] = await db.query<{ filas: number | null }>("select filas from fuentes where id = $1", [fuente]);
-      resultado = { fuente, estado: "sin-cambios", filas: filas ?? 0, mensaje: "Las planillas no cambiaron desde la última vez.", avisos: [] };
+      const igual = fuente === "civitas" ? "Civitas no cambió desde la última lectura." : "Las planillas no cambiaron desde la última vez.";
+      resultado = { fuente, estado: "sin-cambios", filas: filas ?? 0, mensaje: igual, avisos: [] };
     } else {
-      const { datos, avisos } = interpretarFuente(fuente, libros);
+      let datos: Datos;
+      let avisos: Aviso[];
+      let mensaje: (filas: number) => string;
+      if (fuente === "civitas") {
+        const contados = await db.query<{ codigo: number }>("select codigo from convenios where grupo is not null");
+        const r = interpretarCivitas(libros, hoy, new Set(contados.map((c) => c.codigo)));
+        datos = { fuente, fecha: r.fecha, filas: r.agentes, movimientos: r.movimientos };
+        avisos = r.avisos;
+        const altas = r.movimientos.filter((m) => m.tipo === "alta").length;
+        const cant = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-AR")} ${n === 1 ? uno : varios}`;
+        mensaje = (n) =>
+          `Corte del ${formatoFecha(r.fecha)} con ${cant(n, "agente", "agentes")}, más ${cant(altas, "alta", "altas")} y ${cant(r.movimientos.length - altas, "baja", "bajas")}.`;
+      } else {
+        ({ datos, avisos } = interpretarFuente(fuente, libros));
+        mensaje = (n) => `Se cargaron ${n.toLocaleString("es-AR")} ${fuente === "censo" || fuente === "seleccion" ? "conteos" : "registros"}.`;
+      }
       const filas = await db.transaccion(async (tx) => {
         // Si el cron y el botón coinciden, el segundo espera al primero en vez de duplicar filas.
         await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`sincronizacion:${fuente}`]);
-        return guardarDatos(tx, datos);
+        return guardarDatos(tx, datos, avisos);
       });
-      resultado = { fuente, estado: "ok", filas, mensaje: `Se cargaron ${filas.toLocaleString("es-AR")} ${fuente === "censo" || fuente === "seleccion" ? "conteos" : "registros"}.`, avisos };
+      resultado = { fuente, estado: "ok", filas, mensaje: mensaje(filas), avisos };
     }
   } catch (error) {
     // Los errores conocidos tienen un mensaje para mostrar; el resto se registra sin detalles.
@@ -159,8 +200,14 @@ export async function sincronizarFuente(
   return resultado;
 }
 
+/** Si Civitas está configurada y activa. */
+export async function civitasEnUso(db: Ejecutor): Promise<boolean> {
+  const [f] = await db.query<{ si: boolean }>("select activa and cardinality(planillas) > 0 as si from fuentes where id = 'civitas'");
+  return Boolean(f?.si);
+}
+
 /** Sincroniza todas las fuentes configuradas, una por una. */
-export async function sincronizarTodas(db: Ejecutor, lector: Lector, opciones: { origen?: "automatica" | "manual"; forzar?: boolean } = {}) {
+export async function sincronizarTodas(db: Ejecutor, lector: Lector, opciones: { origen?: "automatica" | "manual"; forzar?: boolean; hoy?: string } = {}) {
   const orden = (id: FuenteId) => FUENTES.findIndex((f) => f.id === id);
   const fuentes = (await db.query<{ id: FuenteId }>("select id from fuentes where activa and cardinality(planillas) > 0")).sort((a, b) => orden(a.id) - orden(b.id));
   const resultados: ResultadoSincronizacion[] = [];

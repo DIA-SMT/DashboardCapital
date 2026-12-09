@@ -6,10 +6,11 @@ import { FUENTES, type FuenteId } from "@/domain/fuentes";
 import { fechaHora } from "@/lib/fechas";
 import { numero } from "@/lib/formato";
 import type { EstadoFuente, Sincronizacion } from "../consultas";
-import { BotonSincronizar, FormFuente } from "./fuentes";
+import { BotonSincronizar, FormCivitas, FormFuente } from "./fuentes";
 
 /** Dónde se ve cada fuente en el tablero. */
 export const PAGINA_DE_FUENTE: Record<FuenteId, string> = {
+  civitas: "/dotacion",
   altas: "/movimientos",
   bajas: "/movimientos",
   reubicaciones: "/movimientos",
@@ -51,19 +52,22 @@ export function SeccionFuentes({
   fuentes,
   historial,
   cuentaLectora,
+  civitasConectada,
   desarrollo,
 }: {
   fuentes: EstadoFuente[];
   historial: Sincronizacion[];
   cuentaLectora: string | null;
+  civitasConectada: boolean;
   desarrollo: boolean;
 }) {
   const configuradas = fuentes.filter((f) => f.planillas.length && f.activa).length;
+  const civitasEnUso = fuentes.some((f) => f.id === "civitas" && f.planillas.length && f.activa);
   return (
     <section aria-labelledby="titulo-fuentes" className="space-y-4">
       <TituloSeccion id="titulo-fuentes">Fuentes automáticas</TituloSeccion>
       <p className="max-w-3xl text-sm text-texto-secundario">
-        Las planillas de Google que ya usa Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas cada cierto tiempo, y también cuando apretás «Sincronizar».
+        La nómina, las altas y las bajas pueden leerse directo de Civitas, con un usuario de solo lectura. Las planillas de Google que ya usa Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas cada cierto tiempo, y también cuando apretás «Sincronizar».
         Se siguen cargando como hasta ahora; el tablero toma lo que haya. De cada planilla se guarda solo lo que usan los indicadores: nunca nombres, DNI, CUIL,
         contactos ni diagnósticos.
       </p>
@@ -90,7 +94,7 @@ export function SeccionFuentes({
                 <div className="min-w-0">
                   <h3 className="text-[1.0625rem] font-bold text-institucional">{f.nombre}</h3>
                   <p className="text-[13px] text-texto-secundario">
-                    {f.descripcion} Planilla: <span className="font-semibold">{f.planilla}</span>.
+                    {f.descripcion} {f.id === "civitas" ? "Origen" : "Planilla"}: <span className="font-semibold">{f.planilla}</span>.
                   </p>
                 </div>
                 <Insignia estado={estado} />
@@ -100,9 +104,15 @@ export function SeccionFuentes({
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <dt className="text-texto-secundario">Última lectura</dt>
                   <dd className="text-right font-semibold text-institucional tabular-nums">{fechaHora(f.sincronizada_at)}</dd>
-                  <dt className="text-texto-secundario">{f.id === "censo" || f.id === "seleccion" ? "Conteos guardados" : "Registros"}</dt>
+                  <dt className="text-texto-secundario">{f.id === "censo" || f.id === "seleccion" ? "Conteos guardados" : f.id === "civitas" ? "Agentes en el corte" : "Registros"}</dt>
                   <dd className="text-right font-semibold text-institucional tabular-nums">{f.filas === null ? "—" : numero(f.filas)}</dd>
                 </dl>
+              ) : null}
+              {f.id === "civitas" && !civitasConectada ? (
+                <p className="text-sm text-advertencia">Falta configurar la conexión en el servidor (CIVITAS_SERVIDOR, CIVITAS_USUARIO y CIVITAS_CONTRASENA, docs/fuentes.md).</p>
+              ) : null}
+              {(f.id === "altas" || f.id === "bajas") && civitasEnUso ? (
+                <p className="text-sm text-texto-secundario">Mientras se use Civitas, las altas y bajas salen de ahí y esta planilla no se lee.</p>
               ) : null}
               {f.estado === "error" && f.mensaje ? <p className="text-sm text-error">{f.mensaje}</p> : null}
               {f.avisos.length ? (
@@ -126,10 +136,14 @@ export function SeccionFuentes({
               </div>
               <details className="group">
                 <summary className="cursor-pointer text-sm font-semibold text-institucional hover:text-primario">
-                  {f.planillas.length ? `Cambiar planillas (${f.planillas.length})` : "Configurar planillas"}
+                  {f.id === "civitas" ? "Configurar" : f.planillas.length ? `Cambiar planillas (${f.planillas.length})` : "Configurar planillas"}
                 </summary>
                 <div className="mt-3">
-                  <FormFuente fuente={f.id} planillas={f.planillas} activa={f.activa} ayuda={AYUDA[f.id] ?? "Pegá el link de la planilla de Google Sheets."} />
+                  {f.id === "civitas" ? (
+                    <FormCivitas usada={f.planillas.length > 0} activa={f.activa} />
+                  ) : (
+                    <FormFuente fuente={f.id} planillas={f.planillas} activa={f.activa} ayuda={AYUDA[f.id] ?? "Pegá el link de la planilla de Google Sheets."} />
+                  )}
                 </div>
               </details>
             </li>

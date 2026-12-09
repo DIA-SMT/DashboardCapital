@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cronAutorizado } from "../lib/cron";
-import { FUENTES, FuenteIncompatible, idDePlanilla, interpretarFuente, type Libro } from "./fuentes";
+import { FUENTES_PLANILLA, FuenteIncompatible, idDePlanilla, interpretarFuente, type Libro } from "./fuentes";
 import { librosEjemplo } from "./fuentes-ejemplo";
 import { leerTabla, mesDePeriodo, siNo } from "./tablas";
 
@@ -43,7 +43,7 @@ describe("fuentes sincronizadas", () => {
   // Lo que traen las planillas de ejemplo y nunca se puede guardar (D-004, D-008).
   const PROHIBIDO = [/AGENTE DE PRUEBA/, /POSTULANTE DE PRUEBA/, /AF-\d/, /@ejemplo/, /calle de prueba/, /diagn[oó]stico/i, /AUDITOR DE PRUEBA/, /MOTRIZ/, /EXP-\d/, /texto libre/, /20000000000/, /3810000000/, /cv\.ejemplo/];
 
-  for (const f of FUENTES) {
+  for (const f of FUENTES_PLANILLA) {
     it(`${f.nombre}: interpreta la planilla y no guarda datos personales`, () => {
       const { datos, avisos } = interpretarFuente(f.id, librosEjemplo(f.id));
       expect(datos.fuente).toBe(f.id);

@@ -6,6 +6,20 @@ import { fileURLToPath } from "node:url";
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Escribe o reemplaza variables en .env.local, sin tocar las demás. */
+export function guardarEnEnvLocal(valores) {
+  const archivo = path.join(RAIZ, ".env.local");
+  let lineas = fs.existsSync(archivo) ? fs.readFileSync(archivo, "utf8").split(/\r?\n/) : [];
+  for (const [clave, valor] of Object.entries(valores)) {
+    const nueva = `${clave}=${valor}`;
+    const i = lineas.findIndex((l) => l.startsWith(`${clave}=`));
+    if (i >= 0) lineas[i] = nueva;
+    else lineas.push(nueva);
+  }
+  lineas = lineas.filter((l, i) => l !== "" || i < lineas.length - 1);
+  fs.writeFileSync(archivo, `${lineas.join("\n")}\n`, { mode: 0o600 });
+}
+
 /**
  * Con DIRECT_URL o DATABASE_URL: Postgres. Sin ninguna, la base local de PGlite (.local/pgdata),
  * que es la misma que usa `npm run dev`: hay que tener el servidor de desarrollo apagado.

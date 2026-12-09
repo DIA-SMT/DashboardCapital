@@ -6,12 +6,20 @@
 // correo, teléfono, domicilio ni CV. Tampoco las descripciones y observaciones libres, que
 // pueden tener diagnósticos. Del censo y de la selección de personal solo se guardan conteos.
 import { dia, edadA, entero, normalizarClave, texto, type Celda } from "./celdas.ts";
-import type { Aviso } from "./corte.ts";
+import type { AgenteCorte, Aviso } from "./corte.ts";
 import type { Hoja } from "./datos-ejemplo.ts";
 import { decimalDe, leerTabla, mesDePeriodo, siNo, textoDe, type Columna, type Registro } from "./tablas.ts";
 import { RANGOS_EDAD } from "./dotacion.ts";
 
-export const FUENTES = [
+export const FUENTE_CIVITAS = {
+  id: "civitas",
+  nombre: "Civitas",
+  planilla: "base GRH_TUCUMAN",
+  descripcion: "La nómina, las altas y las bajas, leídas directo de la base de Civitas (D-010). Deja un corte por mes.",
+} as const;
+
+/** Las fuentes que son planillas de Google. */
+export const FUENTES_PLANILLA = [
   { id: "altas", nombre: "Altas", planilla: "ALTAS", descripcion: "Ingresos de personal. Hoy es un export de Civitas en una planilla." },
   { id: "bajas", nombre: "Bajas", planilla: "BAJAS", descripcion: "Egresos con motivo y tiempo trabajado. Hoy es un export de Civitas en una planilla." },
   { id: "reubicaciones", nombre: "Reubicaciones", planilla: "LISTADO REUBICACION", descripcion: "Pases entre reparticiones, con motivo y estado." },
@@ -22,7 +30,11 @@ export const FUENTES = [
   { id: "censo", nombre: "Censo 2024", planilla: "CENSO MUNICIPAL TUCUMAN 2024", descripcion: "Censo del personal municipal. Solo se guardan conteos." },
 ] as const;
 
+/** Todas las fuentes automáticas, en el orden en que se sincronizan: Civitas primero. */
+export const FUENTES = [FUENTE_CIVITAS, ...FUENTES_PLANILLA] as const;
+
 export type FuenteId = (typeof FUENTES)[number]["id"];
+export type FuentePlanilla = (typeof FUENTES_PLANILLA)[number]["id"];
 export const esFuente = (v: string): v is FuenteId => FUENTES.some((f) => f.id === v);
 
 export interface Libro {
@@ -119,6 +131,7 @@ export interface Conteo {
 }
 
 export type Datos =
+  | { fuente: "civitas"; fecha: string; filas: AgenteCorte[]; movimientos: Movimiento[] }
   | { fuente: "altas" | "bajas"; filas: Movimiento[] }
   | { fuente: "reubicaciones"; filas: Reubicacion[] }
   | { fuente: "controles"; filas: Control[] }
@@ -607,7 +620,7 @@ function resumirSeleccion(libros: Libro[]): Interpretacion {
 // --- entrada única -----------------------------------------------------------------------
 
 /** Pasa los libros de una fuente a registros. Lanza FuenteIncompatible si no reconoce ninguna hoja. */
-export function interpretarFuente(fuente: FuenteId, libros: Libro[]): Interpretacion {
+export function interpretarFuente(fuente: FuentePlanilla, libros: Libro[]): Interpretacion {
   switch (fuente) {
     case "altas":
       return interpretarMovimientos(libros, "alta");

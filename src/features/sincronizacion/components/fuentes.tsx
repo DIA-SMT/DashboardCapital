@@ -48,6 +48,37 @@ export function BotonSincronizar({ fuente = "todas", primario = false, deshabili
   );
 }
 
+/** Civitas: se usa o no. La conexión está en el entorno del servidor (D-010). */
+export function FormCivitas({ usada, activa }: { usada: boolean; activa: boolean }) {
+  const [estado, accion, enviando] = useActionState(guardarFuenteAccion, null);
+  return (
+    <form action={accion} className="space-y-3">
+      <input type="hidden" name="fuente" value="civitas" />
+      <div className="flex items-start gap-2.5 text-sm">
+        <input id="usar-civitas" type="checkbox" name="usar" defaultChecked={usada} className="mt-0.5 size-4 accent-primario" />
+        <label htmlFor="usar-civitas">
+          <strong className="block text-institucional">Tomar la nómina, las altas y las bajas de Civitas</strong>
+          <span className="text-texto-secundario">Mientras esté tildada, las planillas de altas y bajas no se leen.</span>
+        </label>
+      </div>
+      <div className="flex items-start gap-2.5 text-sm">
+        <input id="activa-civitas" type="checkbox" name="activa" defaultChecked={activa} className="mt-0.5 size-4 accent-primario" />
+        <label htmlFor="activa-civitas">
+          <strong className="block text-institucional">Sincronizar automáticamente</strong>
+          <span className="text-texto-secundario">Si la destildás, quedan los últimos datos leídos y no se vuelve a leer.</span>
+        </label>
+      </div>
+      <button type="submit" disabled={enviando} className={CLASE_BOTON_PRIMARIO}>
+        {enviando ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}
+        {enviando ? "Guardando y leyendo…" : "Guardar y sincronizar"}
+      </button>
+      <div aria-live="polite">
+        <Resultado estado={estado} />
+      </div>
+    </form>
+  );
+}
+
 /** Links de las planillas de una fuente, uno por línea, y si se sincroniza sola o está pausada. */
 export function FormFuente({ fuente, planillas, activa, ayuda }: { fuente: string; planillas: string[]; activa: boolean; ayuda: string }) {
   const [estado, accion, enviando] = useActionState(guardarFuenteAccion, null);

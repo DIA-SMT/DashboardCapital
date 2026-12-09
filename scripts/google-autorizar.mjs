@@ -7,13 +7,11 @@
 // Antes: GOOGLE_OAUTH_CLIENTE_ID y GOOGLE_OAUTH_CLIENTE_SECRETO en .env.local (cliente OAuth de
 // tipo «App de escritorio», docs/fuentes.md). Para el servidor, se copian después las variables
 // GOOGLE_OAUTH_TOKEN y GOOGLE_OAUTH_CUENTA de .env.local a su configuración.
-import fs from "node:fs";
 import http from "node:http";
-import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { correoDeIdToken, credencialGoogle, leerPlanillaGoogle, parPkce, URL_TOKEN, urlDeAutorizacion } from "../src/features/sincronizacion/google.ts";
 import { idDePlanilla } from "../src/domain/fuentes.ts";
-import { RAIZ } from "./lib.mjs";
+import { guardarEnEnvLocal } from "./lib.mjs";
 
 const arg = (nombre) => {
   const i = process.argv.indexOf(nombre);
@@ -27,20 +25,6 @@ const clienteSecreto = process.env.GOOGLE_OAUTH_CLIENTE_SECRETO?.trim();
 if (!clienteId || !clienteSecreto) {
   console.error("Faltan GOOGLE_OAUTH_CLIENTE_ID y GOOGLE_OAUTH_CLIENTE_SECRETO en .env.local. Cómo crearlos: docs/fuentes.md, «Puesta en marcha».");
   process.exit(1);
-}
-
-/** Escribe o reemplaza variables en .env.local, sin tocar las demás. */
-function guardarEnEnvLocal(valores) {
-  const archivo = path.join(RAIZ, ".env.local");
-  let lineas = fs.existsSync(archivo) ? fs.readFileSync(archivo, "utf8").split(/\r?\n/) : [];
-  for (const [clave, valor] of Object.entries(valores)) {
-    const nueva = `${clave}=${valor}`;
-    const i = lineas.findIndex((l) => l.startsWith(`${clave}=`));
-    if (i >= 0) lineas[i] = nueva;
-    else lineas.push(nueva);
-  }
-  lineas = lineas.filter((l, i) => l !== "" || i < lineas.length - 1);
-  fs.writeFileSync(archivo, `${lineas.join("\n")}\n`, { mode: 0o600 });
 }
 
 const { verificador, desafio } = parPkce();

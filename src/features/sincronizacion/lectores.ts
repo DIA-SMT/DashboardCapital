@@ -2,19 +2,24 @@
 // usan el script `npm run sincronizar` y los tests.
 //   * Un ID de Google Sheets: la planilla real, con la cuenta de Google configurada (D-007, D-009).
 //   * «ejemplo:<fuente>:<n>»: planillas inventadas (src/domain/fuentes-ejemplo.ts). Solo en desarrollo.
+//   * «civitas»: la base de Civitas (D-010), con la conexión del entorno.
 //   * «local:<archivo>.xlsx»: un archivo de .local/fuentes/. Solo en desarrollo, para probar con
 //     una planilla descargada sin pasar por Google.
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Ejecutor } from "../../lib/db/esquema.ts";
-import { esFuente, FUENTES, type FuenteId, type Libro } from "../../domain/fuentes.ts";
+import { esFuente, FUENTES_PLANILLA, type FuenteId, type Libro } from "../../domain/fuentes.ts";
 import { librosEjemplo } from "../../domain/fuentes-ejemplo.ts";
+import { hoyIso } from "../../lib/fechas.ts";
 import { leerLibro } from "../carga/excel.ts";
+import { leerCivitas } from "./civitas.ts";
 import { leerPlanillaGoogle } from "./google.ts";
 import { ErrorLectura, sincronizarTodas, type Lector } from "./motor.ts";
 
 export const PREFIJO_EJEMPLO = "ejemplo:";
 export const PREFIJO_LOCAL = "local:";
+/** La única referencia de la fuente Civitas. */
+export const REFERENCIA_CIVITAS = "civitas";
 
 /** Las referencias de las planillas de ejemplo de una fuente (licencias y selección tienen dos). */
 export const referenciasEjemplo = (fuente: FuenteId) => librosEjemplo(fuente).map((_, i) => `${PREFIJO_EJEMPLO}${fuente}:${i}`);
@@ -42,11 +47,12 @@ async function leerLocal(ref: string, raiz: string): Promise<Libro> {
 }
 
 /**
- * El lector de planillas. Con `desarrollo: false` (producción) solo se lee de Google: las
+ * El lector de planillas y de Civitas. Con `desarrollo: false` (producción) solo se lee de Google: las
  * referencias de ejemplo y locales dan error.
  */
 export function crearLector({ desarrollo, raiz = process.cwd() }: { desarrollo: boolean; raiz?: string }): Lector {
   return async (ref) => {
+    if (ref === REFERENCIA_CIVITAS) return leerCivitas(hoyIso());
     if (esReferenciaDesarrollo(ref)) {
       if (!desarrollo) throw new ErrorLectura("solo-desarrollo", "Las planillas de ejemplo y locales solo se usan en desarrollo.");
       return ref.startsWith(PREFIJO_EJEMPLO) ? leerEjemplo(ref) : leerLocal(ref, raiz);
@@ -57,6 +63,6 @@ export function crearLector({ desarrollo, raiz = process.cwd() }: { desarrollo: 
 
 /** Solo en desarrollo: apunta cada fuente a sus planillas de ejemplo y las sincroniza. */
 export async function cargarFuentesEjemplo(db: Ejecutor, raiz = process.cwd()) {
-  for (const f of FUENTES) await db.query("update fuentes set planillas = $2, activa = true, huella = null where id = $1", [f.id, referenciasEjemplo(f.id)]);
+  for (const f of FUENTES_PLANILLA) await db.query("update fuentes set planillas = $2, activa = true, huella = null where id = $1", [f.id, referenciasEjemplo(f.id)]);
   return sincronizarTodas(db, crearLector({ desarrollo: true, raiz }));
 }

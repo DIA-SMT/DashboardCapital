@@ -6,7 +6,7 @@ import { esFuente, FUENTES, idDePlanilla } from "@/domain/fuentes";
 import { baseDirecta } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
 import { log, resumenError } from "@/lib/log";
-import { crearLector, esReferenciaDesarrollo } from "./lectores";
+import { crearLector, esReferenciaDesarrollo, REFERENCIA_CIVITAS } from "./lectores";
 import { sincronizarFuente, sincronizarTodas, type ResultadoSincronizacion } from "./motor";
 
 export interface EstadoSincronizacion {
@@ -29,14 +29,15 @@ function comoEstado(r: ResultadoSincronizacion): EstadoSincronizacion {
 export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: FormData): Promise<EstadoSincronizacion> {
   const fuente = String(form.get("fuente") ?? "");
   if (!esFuente(fuente)) return { ok: false, mensaje: "Esa fuente no existe." };
-  const escritas = String(form.get("planillas") ?? "")
+  // Civitas no tiene links: se usa o no, y la conexión está en el entorno (D-010).
+  const escritas = (fuente === "civitas" ? (form.get("usar") === "on" ? REFERENCIA_CIVITAS : "") : String(form.get("planillas") ?? ""))
     .split(/[\s,;]+/)
     .map((p) => p.trim())
     .filter(Boolean);
   if (escritas.length > MAX_PLANILLAS) return { ok: false, mensaje: `Se pueden cargar hasta ${MAX_PLANILLAS} planillas por fuente.` };
   const planillas: string[] = [];
   for (const p of escritas) {
-    const ref = idDePlanilla(p) ?? (desarrollo() && esReferenciaDesarrollo(p) ? p : null);
+    const ref = fuente === "civitas" ? p : (idDePlanilla(p) ?? (desarrollo() && esReferenciaDesarrollo(p) ? p : null));
     if (!ref) {
       return { ok: false, mensaje: `No reconocemos «${p.length > 60 ? `${p.slice(0, 60)}…` : p}» como link de Google Sheets. Copiá el link completo de la planilla.` };
     }
@@ -51,7 +52,7 @@ export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: 
     log("fuente.configurada", { fuente, planillas: planillas.length, activa });
     if (!planillas.length || !activa) {
       revalidatePath("/", "layout");
-      return { ok: true, mensaje: `${nombreDe(fuente)}: ${planillas.length ? "guardada y pausada." : "quedó sin planillas."}` };
+      return { ok: true, mensaje: `${nombreDe(fuente)}: ${planillas.length ? "guardada y pausada." : fuente === "civitas" ? "ya no se usa." : "quedó sin planillas."}` };
     }
     const r = await sincronizarFuente(db, fuente, lector(), { origen: "manual" });
     revalidatePath("/", "layout");

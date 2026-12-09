@@ -19,7 +19,14 @@ export interface ResultadoCorte {
  */
 export async function guardarCorte(
   db: Ejecutor,
-  { fecha, archivo, agentes, avisos, reemplazar = false }: { fecha: string; archivo: string; agentes: AgenteCorte[]; avisos: Aviso[]; reemplazar?: boolean },
+  {
+    fecha,
+    archivo,
+    agentes,
+    avisos,
+    reemplazar = false,
+    origen = "archivo",
+  }: { fecha: string; archivo: string; agentes: AgenteCorte[]; avisos: Aviso[]; reemplazar?: boolean; origen?: "archivo" | "civitas" },
 ): Promise<ResultadoCorte> {
   return db.transaccion(async (tx) => {
     const conocidos = await tx.query<{ codigo: number; grupo: string | null }>("select codigo, grupo from convenios");
@@ -47,8 +54,8 @@ export async function guardarCorte(
     }
     if (existente) await tx.query("delete from cortes where id = $1", [existente.id]);
     const [{ id }] = await tx.query<{ id: number }>(
-      "insert into cortes (fecha, archivo, filas, avisos) values ($1, $2, $3, $4::text::jsonb) returning id",
-      [fecha, archivo.slice(0, 200), agentes.length, JSON.stringify(todos)],
+      "insert into cortes (fecha, archivo, filas, avisos, origen) values ($1, $2, $3, $4::text::jsonb, $5) returning id",
+      [fecha, archivo.slice(0, 200), agentes.length, JSON.stringify(todos), origen],
     );
     // Una sola sentencia para los ~4.500 agentes: el JSON se expande a filas en la base.
     await tx.query(

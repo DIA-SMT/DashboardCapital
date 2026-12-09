@@ -4,6 +4,54 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-010 · La nómina, las altas y las bajas se leen directo de la base de Civitas
+
+**Fecha:** 2026-12-09 · **Decidió:** Dirección de Inteligencia Artificial
+
+**Contexto.** Hasta ahora la nómina llegaba subiendo a mano el export de Civitas, y las altas y bajas desde planillas que también eran exports de Civitas. Sistemas dio acceso de lectura a la base de Civitas (SQL Server, base `GRH_TUCUMAN`). Antes de decidir se comparó, sin leer datos personales, la tabla `LEGAJO` con el corte del 02/12/2026:
+- están los 4.549 legajos;
+- coinciden en categoría, fecha de ingreso, agrupamiento y antigüedad;
+- coinciden en lugar de trabajo (`CODI_17`) en 4.546 casos, en convenio en 4.544 y en repartición en 4.540. Las diferencias son cambios posteriores al corte.
+
+La vista `v_legajos_personas`, que sugirió Sistemas, une datos de otra base (`personas_produccion`) a la que el usuario no tiene acceso.
+
+**Decisión.**
+- Civitas es una fuente automática más (`civitas`). Se lee con un usuario de solo lectura, con la conexión en el entorno (`CIVITAS_*`). La conexión va siempre cifrada.
+- Se leen **solo** códigos y fechas laborales de `LEGAJO`, más los nombres de los catálogos:
+  - `CONVENIO`;
+  - `SECTORES` (repartición y su secretaría);
+  - `secretarias_cabe` (los nombres completos, porque `secretarias` tiene solo abreviaturas);
+  - `LUPAGO` (lugar de trabajo);
+  - `MOTIBAJA`;
+  - `LEGAJO_JRN`, el historial de `LEGAJO`: solo legajo, convenio, repartición y fecha, nunca la columna de usuario.
+- Nunca se leen nombre, documento, CUIL, domicilio, CBU, sueldos, embargos ni familia, aunque el usuario los pueda ver. `IDPERSONA` se usa en memoria y se descarta, como el afiliado en D-008.
+- **Quién está en la nómina:**
+  - no tiene egreso, o lo tiene después del día de la lectura;
+  - entró en alguna de las últimas liquidaciones (`FEUL_12` desde el mes anterior a la última), y
+  - no es el segundo cargo de un docente (convenio 16) que ya está con otro legajo.
+
+  Con esa regla salen los mismos legajos del export. Los convenios 5 y 17 quedan afuera solos, porque no se liquidan.
+- **Un corte por mes:** cada lectura reemplaza el corte de Civitas del mes en curso, con la fecha del día. Al empezar el mes siguiente queda fijo y se arma uno nuevo. Los cortes guardan su origen (`archivo` o `civitas`). Un corte subido a mano no se pisa.
+- **Altas y bajas** de los últimos tres años (desde el 1 de enero), por fecha de ingreso y de egreso, de los convenios que se cuentan en la dotación, sin el 16 ni el 17. Mientras Civitas esté en uso, las planillas de altas y bajas no se leen.
+- **Bajas del convenio 5.** Civitas da de baja pasando el legajo al convenio 5 («pagos pendientes»), con egreso y motivo: de los 332 que salieron de la dotación entre el primer corte y el último, 296 están ahí. Esas bajas llevan el convenio y la repartición que tenía el legajo antes, sacados de `LEGAJO_JRN`. Contra los cortes, el convenio coincide en 286 de 286 y la repartición en 274.
+- **Certificado.** El servidor usa el certificado que SQL Server genera solo, que no es de ninguna CA. `npm run civitas:certificado` lo lee una vez, lo guarda fuera del repositorio y el tablero lo comprueba en cada conexión. No hay opción para conectar sin comprobarlo.
+
+**Alternativas descartadas.**
+- Seguir con el .xlsx manual: depende de que alguien lo exporte y lo suba.
+- Usar `v_legajos_personas`: el usuario no puede leerla, y trae nombre, documento y domicilio que no se usan.
+- Un corte por cada lectura: con la tarea cada hora, el selector de cortes y Evolución se llenarían de puntos casi iguales.
+- Conectar sin comprobar el certificado: cifra, pero no asegura con quién se habla.
+- Esperar el certificado de Sistemas: el servidor no tiene otro que el autogenerado.
+
+**Consecuencias.**
+- Sexo, fecha de nacimiento, localidad, título y función están en `personas_produccion`. En los cortes de Civitas quedan vacíos, y las bajas no tienen edad. Para tenerlos hace falta que Sistemas arme una vista con legajo, sexo, fecha de nacimiento, localidad y título, sin nombre ni documento (docs/PEDIDOS.md #4).
+- Los nombres de repartición son los de `SECTORES` de Civitas. En el 3 % de los agentes difieren un poco de los del export («DIRECCION GENERAL DE MUSEOS…» contra «DIRECCION DE MUSEOS…»), así que en Evolución una repartición puede cambiar de nombre entre el último corte manual y el primero de Civitas.
+- El historial `LEGAJO_JRN` empieza en julio de 2025: las bajas anteriores quedan sin convenio (en la lectura del 09/12/2026, unas 1.000 de las 1.750 de los tres años; 169 desde 2025). La sincronización lo avisa.
+- SQL Server regenera su certificado cada vez que se reinicia. Entonces la sincronización falla con «No se pudo comprobar el certificado…» y hay que volver a correr `npm run civitas:certificado`. La primera lectura confía en lo que responda el servidor: por eso se corre desde la red municipal y conviene comparar la huella con Sistemas.
+- El usuario que hay hoy ve mucho más de lo necesario. Lo correcto es uno que vea solo esas seis tablas, o una vista propia para el tablero (docs/PEDIDOS.md #4).
+
+---
+
 ## D-009 · Las planillas se leen con la cuenta de Google de la DIA, autorizada con OAuth
 
 **Fecha:** 2026-12-03 · **Decidió:** Dirección de Inteligencia Artificial

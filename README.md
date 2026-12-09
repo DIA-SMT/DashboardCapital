@@ -1,6 +1,6 @@
 # Tablero de Capital Humano
 
-Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. La nómina se carga subiendo el export de Civitas: no hay que copiar hojas ni arrastrar fórmulas. Las otras planillas de Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas desde Google Sheets.
+Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. La nómina, las altas y las bajas se leen directo de la base de Civitas, o se carga el export a mano: no hay que copiar hojas ni arrastrar fórmulas. Las otras planillas de Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas desde Google Sheets.
 Desarrollado por la Dirección de Inteligencia Artificial.
 
 - Análisis del tablero anterior: [docs/analisis-tablero-actual.md](docs/analisis-tablero-actual.md) · Decisiones: [docs/DECISIONES.md](docs/DECISIONES.md) · Fuentes automáticas: [docs/fuentes.md](docs/fuentes.md) · Pedidos: [docs/PEDIDOS.md](docs/PEDIDOS.md)
@@ -16,7 +16,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 
 | Pieza | Estado | Qué falta |
 |---|---|---|
-| Nómina de Civitas | Manual: se sube el .xlsx exportado | Ver si Sistemas puede dar un export programado o una vista |
+| Civitas (nómina, altas y bajas) | Automática, de la base `GRH_TUCUMAN` con un usuario de solo lectura (D-010). La carga manual del .xlsx sigue andando | Usuario propio y vista con sexo, edad, localidad y título (docs/PEDIDOS.md #4) |
 | Planilla vieja (Google Sheets) | Real: `npm run importar:planilla` | Importada en local el 03/12/2026. Falta repetirlo en la base de producción |
 | Otras planillas (Google Sheets) | Automática, con la cuenta de Google de la DIA y permiso de solo lectura (D-007, D-009) | Conectar la cuenta y compartir las 8 planillas (docs/PEDIDOS.md #1 y #2) |
 | Ingreso con Ciudad Digital (Cidituc) | Falta | Sin login la app no arranca en producción (D-003) |
@@ -50,7 +50,8 @@ Para usar un Postgres real, copiá `.env.example` a `.env.local` y completá `DA
 | `npm run db:local:reiniciar` | Borra la base local; se vuelve a crear vacía con `npm run dev` |
 | `npm run datos:ejemplo` | Escribe una planilla y un corte inventados en `datos-ejemplo/` para probar la carga |
 | `npm run importar:planilla -- archivo.xlsx [--reemplazar]` | Importa la planilla vieja completa (todas las hojas con fecha y los históricos) |
-| `npm run sincronizar [-- --forzar]` | Lee las fuentes automáticas configuradas, igual que la tarea programada |
+| `npm run sincronizar [-- --forzar]` | Lee las fuentes automáticas configuradas (Civitas y planillas), igual que la tarea programada |
+| `npm run civitas:certificado` | Lee y fija el certificado del SQL Server de Civitas en `.local/civitas.pem` y `.env.local`. Se vuelve a correr si se reinicia SQL Server (D-010) |
 | `npm run google:autorizar -- --cuenta <correo> [--probar <link>]` | Conecta una vez la cuenta de Google de la DIA y guarda el permiso en `.env.local` (D-009) |
 
 Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no admite dos procesos a la vez.
@@ -68,6 +69,8 @@ Los scripts que tocan la base local necesitan `npm run dev` apagado: PGlite no a
 3. Se importan como cortes todas las hojas con fecha en el nombre, por ejemplo `02-12-2026`. Las hojas «CANTIDAD AGENTES» y «POR SECRETARIA» se cargan como series históricas para el gráfico de evolución.
 
 La planilla completa también se puede subir desde **Datos**, pero puede pasar el límite de 15 MB.
+
+**Con Civitas en uso** (D-010), la nómina, las altas y las bajas se leen solas: queda un corte por mes, y el del mes en curso se actualiza en cada lectura. Se activa en **Datos → Fuentes automáticas → Civitas**.
 
 **Las otras planillas** se leen solas. Se configuran una vez en **Datos → Fuentes automáticas**: se pega el link de cada una y se comparte con la cuenta de Google de la DIA. Ver [docs/fuentes.md](docs/fuentes.md).
 
@@ -96,6 +99,13 @@ Todavía no está en producción: falta el ingreso con Ciudad Digital (D-003).
 | `GOOGLE_OAUTH_CUENTA` | Junto con la anterior | Correo de la cuenta autorizada; lo guarda el mismo script | No |
 | `GOOGLE_CUENTA_SERVICIO_EMAIL` | Alternativa a las cuatro anteriores | Correo de una cuenta de servicio de solo lectura (`client_email`) | No |
 | `GOOGLE_CUENTA_SERVICIO_CLAVE` | Junto con la anterior | Clave privada de la cuenta (`private_key`, con los saltos de línea escritos como `\n`) | Sí |
+| `CIVITAS_SERVIDOR` | Para leer Civitas | Servidor SQL de Civitas | No |
+| `CIVITAS_PUERTO` | No | Puerto (por defecto 1433) | No |
+| `CIVITAS_BASE` | No | Base (por defecto `GRH_TUCUMAN`) | No |
+| `CIVITAS_USUARIO` | Junto con el servidor | Usuario de solo lectura | No |
+| `CIVITAS_CONTRASENA` | Junto con el servidor | Su contraseña | Sí |
+| `CIVITAS_CERTIFICADO` | Si el certificado no es de una CA pública | Archivo .pem con el certificado del servidor; lo escribe `npm run civitas:certificado` | No |
+| `CIVITAS_NOMBRE_CERTIFICADO` | Junto con el certificado | Nombre que figura en el certificado; lo escribe el mismo script | No |
 | `CRON_SECRET` | Para la tarea programada | Secreto de `/api/cron/sincronizar`, de 32 caracteres o más. Sin él, la ruta responde 401 | Sí |
 
 ### Tarea programada
@@ -130,6 +140,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - **No se guardan** nombre y apellido, CUIL, domicilio ni teléfono, aunque vengan en el Excel. Solo se guarda lo que usan los indicadores: legajo, convenio, repartición, categoría, fecha de nacimiento, sexo, fechas de ingreso y egreso, función, localidad, título (D-004).
 - Igual son datos personales de empleados municipales (Ley 25.326): el tablero es solo para personal de Capital Humano y necesita login antes de salir de la red local (D-003).
 - RLS activado en todas las tablas. Los logs no llevan datos de agentes.
+- De Civitas se leen solo códigos y fechas laborales del legajo y los nombres de los catálogos, con un usuario de solo lectura (D-010).
 - De las planillas sincronizadas tampoco se guardan nombres, DNI, afiliados, contactos, domicilios, CV ni diagnósticos. Del censo y de la selección, solo conteos (D-008).
 - El permiso de Google es solo de lectura de planillas, y las planillas no se hacen públicas (D-007, D-009). El token y el secreto del cliente viven en el entorno, nunca en el repositorio.
 - Los archivos `.xlsx` y `.csv` están en `.gitignore`: nunca se suben al repositorio.
@@ -150,5 +161,6 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - [x] Etapa 2: sincronización de las otras planillas y sus páginas (D-007, D-008).
 - [ ] Conectar la cuenta de Google de la DIA y compartir las planillas (docs/PEDIDOS.md #1 y #2). Después, revisar con las planillas reales los encabezados y los avisos de columnas faltantes.
 - [ ] Tarea programada en el despliegue elegido (Vercel Cron o timer de systemd).
-- [ ] Cuando llegue el acceso a Civitas, ver si la nómina, las altas y las bajas pueden salir de ahí (docs/PEDIDOS.md #4).
+- [x] Leer la nómina, las altas y las bajas de Civitas (D-010).
+- [ ] Civitas: usuario propio y vista con datos personales mínimos (docs/PEDIDOS.md #4).
 - [ ] Despliegue: servidor, base y runbook (`docs/despliegue.md`).

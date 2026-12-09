@@ -9,7 +9,7 @@ Lo que el tablero necesita de otras áreas para avanzar.
 | 1 | Conectar la cuenta de Google de la DIA al tablero | DIA (quien administra la cuenta) | Que el tablero lea las planillas reales | Planillas de ejemplo en desarrollo | | | |
 | 2 | Compartir las 8 planillas con la cuenta de la DIA | Dirección de Capital Humano y las áreas dueñas de cada planilla | Movimientos, Asistencia, Evaluaciones, Selección y Censo con datos reales | Ninguno: sin acceso no hay datos | | | |
 | 3 | Rama de la app en el login de Ciudad Digital | Equipo Cidituc | Salir a producción (D-003) | `ACCESO_SIN_LOGIN=si` solo para una demo en la red interna | | | |
-| 4 | Acceso a Civitas (export programado o vista) | Sistemas | Que la nómina, las altas y las bajas se actualicen sin subir archivos | Carga manual del .xlsx en Datos | En trámite | | |
+| 4 | Civitas: usuario propio del tablero y vista de datos personales mínimos (certificado fijo, opcional) | Sistemas | Sexo, edad, localidad y título en los cortes de Civitas; un usuario que ve solo lo necesario | Usuario de exploración; el certificado se fija con `npm run civitas:certificado` | | | |
 
 ---
 
@@ -49,3 +49,23 @@ Lo que el tablero necesita de otras áreas para avanzar.
 | Evaluaciones | INFORME CONTRATADOS | | |
 | Selección de personal | RELEVAMIENTO DE CURRICULUM, ENTREVISTAS EN D.C.H. | | |
 | Censo 2024 | CENSO MUNICIPAL TUCUMAN 2024 | | |
+
+## 4. Civitas: para Sistemas
+
+El tablero ya lee la nómina, las altas y las bajas de la base `GRH_TUCUMAN` (D-010). Hoy lo hace con un usuario de exploración que puede ver mucho más de lo que hace falta. Pedimos dos cosas, y una tercera opcional:
+
+**Qué:**
+1. **Un usuario de solo lectura para el tablero** (por ejemplo `u_capitalhumano_lectura`), con permiso `SELECT` solo sobre:
+   - `LEGAJO` (o una vista con sus columnas laborales);
+   - `CONVENIO`, `SECTORES`, `secretarias_cabe`, `LUPAGO` y `MOTIBAJA`;
+   - `LEGAJO_JRN` (o una vista con legajo, convenio, repartición y fecha), para las bajas.
+2. **Una vista con legajo, sexo, fecha de nacimiento, localidad y título** (y función, si existe en Civitas), sin nombre, documento, CUIL ni domicilio. Hoy esos datos están en `personas_produccion`, que el usuario no puede leer.
+3. **Opcional: un certificado fijo para el SQL Server.** Hoy usa el que genera solo, que cambia en cada reinicio. El tablero lo fija con `npm run civitas:certificado`, pero hay que repetirlo después de cada reinicio. Mientras tanto, nos sirve que nos confirmen la huella SHA-256 del certificado actual.
+
+**Por qué:** sin la vista, los cortes que salen de Civitas no tienen pirámide de edad, reparto por sexo, localidad ni nivel de estudios. Con un usuario acotado, si algo se filtra, se filtra solo lo que el tablero usa.
+
+**Cómo se verifica:**
+1. Con el usuario nuevo en `CIVITAS_USUARIO`, «Sincronizar ahora» en Datos → Civitas termina sin error.
+2. Con la vista, el aviso «Civitas no le da al tablero sexo, fecha de nacimiento…» desaparece. Para eso hay que sumar la vista a `src/features/sincronizacion/civitas.ts`.
+
+Después de cambiar de usuario, conviene cambiar la contraseña de los usuarios que se usaron para explorar.
