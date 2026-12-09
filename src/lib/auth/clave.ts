@@ -14,7 +14,7 @@ export interface ParametrosScrypt {
 export const PARAMETROS_ACTUALES: Readonly<ParametrosScrypt> = Object.freeze({ N: 2 ** 15, r: 8, p: 3 });
 
 export const LARGO_MAXIMO_CLAVE = 128;
-export const LARGO_MINIMO_CLAVE = 8;
+export const LARGO_MINIMO_CLAVE = 6;
 
 const COTAS = { N: [2 ** 10, 2 ** 20], r: [1, 32], p: [1, 16] } as const;
 
@@ -88,7 +88,7 @@ export function generarClaveTemporal(): string {
 }
 
 /**
- * Lo que no cumple una contraseña nueva, en palabras (vacío = cumple): al menos 8 caracteres y no
+ * Lo que no cumple una contraseña nueva, en palabras (vacío = cumple): al menos 6 caracteres y no
  * más de 128, un tope que evita que alguien haga trabajar de más al servidor (D-012).
  * El tablero está en internet y muestra datos de personal: no se aceptan contraseñas muy cortas.
  */

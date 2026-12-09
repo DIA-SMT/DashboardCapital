@@ -20,10 +20,10 @@ describe("contraseñas", () => {
     expect(leerHash("scrypt$3$8$1$aaaaaaaaaaaaaaaaaaaaaa$aaaaaaaaaaaaaaaaaaaaaa")).toBeNull();
   });
 
-  it("pide al menos 8 caracteres y no más de 128", () => {
+  it("pide al menos 6 caracteres y no más de 128", () => {
     expect(problemasDeClave("")).toHaveLength(1);
-    expect(problemasDeClave("1234567")).toEqual(["Tiene que tener al menos 8 caracteres."]);
-    expect(problemasDeClave("12345678")).toEqual([]);
+    expect(problemasDeClave("12345")).toEqual(["Tiene que tener al menos 6 caracteres."]);
+    expect(problemasDeClave("123456")).toEqual([]);
     expect(problemasDeClave("x".repeat(129))).toHaveLength(1);
   });
 

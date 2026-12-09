@@ -78,7 +78,7 @@ export function FormIngreso({ destino, motivo }: { destino?: string; motivo?: st
 export function FormCambiarClave() {
   const [estado, cambiar, enviando] = useActionState<EstadoAcceso | null, FormData>(cambiarClaveAccion, null);
   const e = estado?.errores ?? {};
-  const ayuda = "Al menos 8 caracteres.";
+  const ayuda = "Al menos 6 caracteres.";
   return (
     <form action={cambiar} className="space-y-4" noValidate>
       {estado?.error ? <Aviso tipo="error">{estado.error}</Aviso> : null}
@@ -89,7 +89,7 @@ export function FormCambiarClave() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
+          minLength={6}
           aria-invalid={e.nueva ? true : undefined}
           aria-describedby={describir("nueva", e.nueva, ayuda)}
           className={CLASE_CONTROL}

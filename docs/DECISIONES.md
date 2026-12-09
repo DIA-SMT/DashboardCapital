@@ -27,7 +27,7 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 **Decisión.**
 - El tablero tiene sus propias cuentas, como DimTest: correo, nombre y contraseña. Es una excepción al estándar 03 hasta que esté Cidituc. Reemplaza a D-003 y al `auth_basic` de D-011.
-- Las cuentas las crea la DIA con `npm run usuarios` en la VPS. El script muestra una contraseña temporal una sola vez; al primer ingreso, la persona elige una propia (8 caracteres o más).
+- Las cuentas las crea la DIA con `npm run usuarios` en la VPS. El script muestra una contraseña temporal una sola vez; al primer ingreso, la persona elige una propia (6 caracteres o más).
 - Contraseñas con scrypt. Sesión en una cookie firmada (`__Host-`, HttpOnly, Secure, SameSite=Lax) que vence a los 60 minutos sin uso y a las 10 horas del ingreso. Restablecer, desactivar o cambiar la contraseña cierra las otras sesiones (`sesion_version`).
 - Límite de intentos: 5 fallidos por cuenta o 20 por IP en 15 minutos. Los intentos se guardan 30 días. En el registro va solo el motivo del rechazo, nunca el correo ni la IP.
 - Cada página y cada acción llaman a `exigirUsuario()`. `proxy.ts` solo redirige a `/ingresar` y renueva la cookie.
