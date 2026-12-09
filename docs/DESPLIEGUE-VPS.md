@@ -6,12 +6,14 @@ Desde D-011, el tablero corre en la VPS de la Dirección, con la misma forma que
 |---|---|
 | Dirección | https://capital.195-35-42-168.sslip.io (provisoria, hasta tener el dominio oficial) |
 | Usuario del sistema | `tablerocapital` |
-| Carpeta | `/srv/tablero-capital` (751): `versiones/`, `actual` → la versión en uso, `compartido/.env` (600), `compartido/civitas.pem`, `registros/`, `copias/` |
-| Proceso | pm2 `tablero-capital` en `127.0.0.1:3024`, servicio `pm2-tablerocapital` (vuelve solo después de un reinicio) |
-| Base | Postgres local, base `tablero_capital`, usuario `tablerocapital`, solo en `127.0.0.1` |
+| Carpeta | `/srv/tablero-capital` (751): `versiones/`, `actual` → la versión en uso, `compartido/.env` (600), `compartido/civitas.pem`, `registros/` |
+| Proceso | pm2 `tablero-capital` en `127.0.0.1:3028`, servicio `pm2-tablerocapital` (vuelve solo después de un reinicio) |
+| Base | El Postgres 16 que ya tiene la VPS (solo en `127.0.0.1`): base `tablero_capital`, usuario `tablerocapital` |
 | nginx | `/etc/nginx/sites-available/tablero-capital`, `snippets/tablero-capital-*.conf`, usuarios en `/etc/nginx/tablero-capital.htpasswd`, certificado de Let's Encrypt |
-| Sincronización | `tablero-capital-sincronizar.timer`: cada hora de 7 a 20 (hora de Tucumán) corre `npm run sincronizar` |
-| Copias | `tablero-capital-copia.timer`: todos los días a las 3:30, `pg_dump` en `copias/`, quedan 14 días |
+| Sincronización | `/etc/cron.d/sincronizar-tablero-capital`: cada hora de 7 a 20 corre `npm run sincronizar`. Registro en `registros/sincronizacion.log` |
+| Respaldo | `/etc/cron.d/respaldo-tablero-capital` a las 8:30 corre `/usr/local/bin/respaldo-tablero-capital.sh`: base y configuración en `/srv/respaldos/tablero-capital`, quedan 14 días. Estado en `estado` y `respaldo.log` |
+
+La VPS es compartida con los demás proyectos de la Dirección. `preparar-servidor.sh` se detiene si el puerto, el usuario de Postgres o la base ya existen y no son del tablero.
 
 Los archivos están en [`despliegue/`](../despliegue/). Todo se corre **como root** por SSH. Desde PowerShell, mejor subir los scripts con `scp` y correrlos allá: las comillas se rompen al pasar por SSH.
 
@@ -39,9 +41,9 @@ sudo -u tablerocapital -H bash -c 'cd /srv/tablero-capital && PM2_HOME=/srv/tabl
 
 ## Instalación desde cero
 
-Requisitos de la VPS: Node 22.18 o más nuevo, pm2, nginx y certbot (los mismos que DimTest).
+Requisitos de la VPS: Node 22.18 o más nuevo, pm2, Postgres, nginx y certbot. Ya están: los usan los demás proyectos.
 
-1. Subir los scripts y preparar el servidor. Instala Postgres si falta, crea la base y escribe `compartido/.env` con una contraseña generada en la VPS:
+1. Subir los scripts y preparar el servidor. Crea la base y escribe `compartido/.env` con una contraseña generada en la VPS. También instala el respaldo y la sincronización:
 
    ```bash
    scp -r despliegue root@<vps>:/root/tablero-capital-despliegue
@@ -57,7 +59,7 @@ Requisitos de la VPS: Node 22.18 o más nuevo, pm2, nginx y certbot (los mismos 
 
    La VPS tiene que llegar al puerto de Civitas: probarlo con `nc -zv <servidor> <puerto>`. Si no llega, Sistemas tiene que habilitar la IP de la VPS. Mientras tanto, la nómina se sube a mano en Datos.
 
-3. Desplegar: `bash /srv/tablero-capital/desplegar.sh`. Al terminar prende el timer de sincronización.
+3. Desplegar: `bash /srv/tablero-capital/desplegar.sh`. Antes del primer deploy, la sincronización de cada hora no hace nada.
 
 4. **Usuario y contraseña.** Los crea quien administra el tablero, en la VPS. La contraseña se escribe ahí y no pasa por el chat:
 
@@ -91,17 +93,11 @@ Requisitos de la VPS: Node 22.18 o más nuevo, pm2, nginx y certbot (los mismos 
 - `curl -sI https://capital.195-35-42-168.sslip.io/` da **401** sin usuario, y 200 con `-u capitalhumano`.
 - Un CSS de `/_next/static/` da 200 con usuario. Cada encabezado de seguridad sale **una sola vez**. Un 403 es la carpeta en 750: tiene que ser 751.
 - `/api/cron/sincronizar`, `/.env`, `/.git/config` y `/package.json` dan 404.
-- `systemctl list-timers 'tablero-capital-*'` muestra los dos timers. `journalctl -u tablero-capital-sincronizar` muestra la última sincronización.
-- `ss -ltn` muestra 3024 y 5432 solo en `127.0.0.1`.
+- `tail /srv/tablero-capital/registros/sincronizacion.log` muestra la última sincronización, y `cat /srv/respaldos/tablero-capital/estado`, el último respaldo.
+- `ss -ltn` muestra 3028 solo en `127.0.0.1`.
 
-## Copias de la base
+## Respaldos
 
-Están en `/srv/tablero-capital/copias/`. Para restaurar una (pisa la base actual):
+Están en `/srv/respaldos/tablero-capital`. Cómo restaurar uno (pisa la base actual) está al final de [`respaldo-tablero-capital.sh`](../despliegue/respaldo-tablero-capital.sh).
 
-```bash
-sudo -u tablerocapital -H bash -c 'cd /srv/tablero-capital && PM2_HOME=/srv/tablero-capital/.pm2 pm2 stop tablero-capital'
-sudo -u postgres pg_restore --clean --if-exists --no-owner --role=tablerocapital -d tablero_capital /srv/tablero-capital/copias/tablero_capital-AAAAMMDD.dump
-sudo -u tablerocapital -H bash -c 'cd /srv/tablero-capital && PM2_HOME=/srv/tablero-capital/.pm2 pm2 start tablero-capital'
-```
-
-Las copias quedan en la misma VPS: si se pierde la VPS, se pierden. Conviene bajar una de vez en cuando con `scp`.
+Quedan en la misma VPS: si se pierde la VPS, se pierden. Conviene bajar uno de vez en cuando con `scp`.

@@ -12,9 +12,9 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 **Decisión.**
 - Corre en la VPS de la Dirección, con la misma forma que DimTest: usuario del sistema propio, pm2 bajo systemd, nginx con Let's Encrypt, versiones con vuelta atrás. Runbook en [DESPLIEGUE-VPS.md](DESPLIEGUE-VPS.md).
-- La base es un Postgres en la misma VPS, que escucha solo en `127.0.0.1`. La contraseña se genera en la VPS y no sale de ahí. Hay copia diaria con `pg_dump`, 14 días.
+- La base va en el Postgres que ya tiene la VPS, que escucha solo en `127.0.0.1`, con base y usuario propios. La contraseña se genera en la VPS y no sale de ahí. El respaldo diario sigue la convención de la VPS (`/srv/respaldos`, 14 días).
 - La app corre con `ACCESO_SIN_LOGIN=si`, pero todo el sitio pide usuario y contraseña en nginx (`auth_basic`, sobre HTTPS). Las contraseñas las crea quien administra el tablero, en la VPS.
-- La sincronización corre en la VPS con un timer de systemd (`npm run sincronizar`, cada hora de 7 a 20). `/api/cron/` no se expone.
+- La sincronización corre en la VPS con cron (`npm run sincronizar`, cada hora de 7 a 20). `/api/cron/` no se expone.
 
 **Alternativas descartadas.**
 - Supabase: un servicio externo más para una base chica.
@@ -22,7 +22,7 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 - Esperar a Ciudad Digital: deja a Capital Humano sin tablero hasta entonces.
 
 **Consecuencias.**
-- Las copias de la base quedan en la misma VPS: hay que bajar una de vez en cuando.
+- Los respaldos quedan en la misma VPS: hay que bajar uno de vez en cuando.
 - El usuario y contraseña de nginx es compartido: no dice quién entró. Cuando llegue Ciudad Digital, se saca `ACCESO_SIN_LOGIN` y el `auth_basic` (D-003).
 - La VPS tiene que llegar al puerto de Civitas. Si Sistemas no lo habilita, la nómina se sube a mano.
 

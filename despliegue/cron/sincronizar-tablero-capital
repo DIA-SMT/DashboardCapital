@@ -1,0 +1,6 @@
+# Tablero de Capital Humano: sincroniza Civitas y las planillas (D-007, D-010, D-011) cada hora
+# en punto, de 7 a 20 (la hora del servidor es la de Tucumán). Antes del primer deploy no hace nada.
+# Registro en /srv/tablero-capital/registros/sincronizacion.log.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 7-20 * * * tablerocapital flock -n /run/lock/sincronizar-tablero-capital bash -c 'cd /srv/tablero-capital/actual 2>/dev/null && npm run --silent sincronizar >> /srv/tablero-capital/registros/sincronizacion.log 2>&1'

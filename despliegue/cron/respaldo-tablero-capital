@@ -1,0 +1,6 @@
+# Tablero de Capital Humano: respaldo diario. Horarios ya tomados: 4:00 subasta, 4:15 portalturismo,
+# 4:30 turismo, 5:00 agenda, 5:30 applaza, 6:00 feria, 6:30 cimba, 7:00 presupuesto y sanmiguelino,
+# 7:30 ciudadactiva, 8:00 plania.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 8 * * * root flock -n /var/lock/respaldo-tablero-capital /usr/local/bin/respaldo-tablero-capital.sh >/dev/null 2>&1

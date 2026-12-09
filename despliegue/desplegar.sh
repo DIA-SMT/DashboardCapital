@@ -8,7 +8,7 @@ set -euo pipefail
 
 PROYECTO=tablero-capital
 USUARIO=tablerocapital
-PUERTO=3024
+PUERTO=3028
 RAIZ=/srv/$PROYECTO
 REPO=https://github.com/DIA-SMT/DashboardCapital.git
 COMMIT=${1:-main}
@@ -57,8 +57,6 @@ if [ -z "${OK:-}" ]; then
   fi
   exit 1
 fi
-
-systemctl enable --now tablero-capital-sincronizar.timer >/dev/null
 
 # Quedan las 3 versiones más nuevas.
 ls -1dt "$RAIZ"/versiones/2* | tail -n +4 | xargs -r rm -rf
