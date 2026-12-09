@@ -1,6 +1,6 @@
 # El tablero en la VPS de la Dirección
 
-Desde D-011, el tablero corre en la VPS de la Dirección, con la misma forma que DimTest. La base es un Postgres en la misma VPS, y el acceso lo cuida nginx con usuario y contraseña hasta que llegue el ingreso con Ciudad Digital.
+Desde D-011, el tablero corre en la VPS de la Dirección, con la misma forma que DimTest. La base es un Postgres en la misma VPS. Se ingresa con usuario y contraseña propios del tablero (D-012).
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@ Desde D-011, el tablero corre en la VPS de la Dirección, con la misma forma que
 | Carpeta | `/srv/tablero-capital` (751): `versiones/`, `actual` → la versión en uso, `compartido/.env` (600), `compartido/civitas.pem`, `registros/` |
 | Proceso | pm2 `tablero-capital` en `127.0.0.1:3028`, servicio `pm2-tablerocapital` (vuelve solo después de un reinicio) |
 | Base | El Postgres 16 que ya tiene la VPS (solo en `127.0.0.1`): base `tablero_capital`, usuario `tablerocapital` |
-| nginx | `/etc/nginx/sites-available/tablero-capital`, `snippets/tablero-capital-*.conf`, usuarios en `/etc/nginx/tablero-capital.htpasswd`, certificado de Let's Encrypt |
+| nginx | `/etc/nginx/sites-available/tablero-capital`, `snippets/tablero-capital-*.conf`, certificado de Let's Encrypt |
 | Sincronización | `/etc/cron.d/sincronizar-tablero-capital`: cada hora de 7 a 20 corre `npm run sincronizar`. Registro en `registros/sincronizacion.log` |
 | Respaldo | `/etc/cron.d/respaldo-tablero-capital` a las 8:30 corre `/usr/local/bin/respaldo-tablero-capital.sh`: base y configuración en `/srv/respaldos/tablero-capital`, quedan 14 días. Estado en `estado` y `respaldo.log` |
 
@@ -61,14 +61,7 @@ Requisitos de la VPS: Node 22.18 o más nuevo, pm2, Postgres, nginx y certbot. Y
 
 3. Desplegar: `bash /srv/tablero-capital/desplegar.sh`. Antes del primer deploy, la sincronización de cada hora no hace nada.
 
-4. **Usuario y contraseña.** Los crea quien administra el tablero, en la VPS. La contraseña se escribe ahí y no pasa por el chat:
-
-   ```bash
-   printf 'capitalhumano:%s\n' "$(openssl passwd -apr1)" > /etc/nginx/tablero-capital.htpasswd
-   chown root:www-data /etc/nginx/tablero-capital.htpasswd && chmod 640 /etc/nginx/tablero-capital.htpasswd
-   ```
-
-   Para sumar otra persona, lo mismo con `>>` en vez de `>`.
+4. **Cuentas.** Ver «Cuentas» abajo. La primera es la de quien administra el tablero.
 
 5. nginx, primero solo HTTP para sacar el certificado:
 
@@ -88,10 +81,24 @@ Requisitos de la VPS: Node 22.18 o más nuevo, pm2, Postgres, nginx y certbot. Y
 
 7. Verificar (abajo).
 
+## Cuentas
+
+Las crea quien administra el tablero, en la VPS. La contraseña temporal se muestra una sola vez en esa terminal: no pasa por el chat ni queda guardada. Se la pasás a la persona por un canal privado y, al ingresar, el tablero le pide que elija una propia.
+
+```bash
+cd /srv/tablero-capital/actual
+sudo -u tablerocapital -H npm run usuarios -- crear --usuario correo@smt.gob.ar --nombre "Nombre Apellido"
+sudo -u tablerocapital -H npm run usuarios -- restablecer --usuario correo@smt.gob.ar   # se olvidó la contraseña
+sudo -u tablerocapital -H npm run usuarios -- desactivar --usuario correo@smt.gob.ar    # ya no trabaja en el área
+sudo -u tablerocapital -H npm run usuarios -- listar
+```
+
+Restablecer o desactivar cierra las sesiones abiertas de esa cuenta. Después de 5 intentos fallidos, la cuenta queda bloqueada 15 minutos.
+
 ## Verificar
 
-- `curl -sI https://capital.195-35-42-168.sslip.io/` da **401** sin usuario, y 200 con `-u capitalhumano`.
-- Un CSS de `/_next/static/` da 200 con usuario. Cada encabezado de seguridad sale **una sola vez**. Un 403 es la carpeta en 750: tiene que ser 751.
+- `curl -sI https://capital.195-35-42-168.sslip.io/` da **307** a `/ingresar`, y `/ingresar` da 200.
+- Un CSS de `/_next/static/` da 200. Cada encabezado de seguridad sale **una sola vez**. Un 403 es la carpeta en 750: tiene que ser 751.
 - `/api/cron/sincronizar`, `/.env`, `/.git/config` y `/package.json` dan 404.
 - `tail /srv/tablero-capital/registros/sincronizacion.log` muestra la última sincronización, y `cat /srv/respaldos/tablero-capital/estado`, el último respaldo.
 - `ss -ltn` muestra 3028 solo en `127.0.0.1`.

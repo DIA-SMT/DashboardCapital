@@ -13,7 +13,8 @@ const esquema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   DATABASE_URL: z.string().url("DATABASE_URL tiene que ser una URL postgres://").optional(),
   DATABASE_SSL: z.enum(["requerido", "desactivado"]).optional(),
-  ACCESO_SIN_LOGIN: z.enum(["si"]).optional(),
+  // Firma la cookie de sesión (D-012). Obligatoria en producción: no hay valor por defecto.
+  SESSION_SECRET: z.string().min(32, "SESSION_SECRET tiene que tener al menos 32 caracteres (openssl rand -base64 48)").optional(),
   // Sincronización de planillas (D-007, D-009). Sin cuenta de Google, las fuentes de Google quedan en error.
   // Cuenta de usuario de la DIA, autorizada con `npm run google:autorizar`:
   GOOGLE_OAUTH_CLIENTE_ID: z.string().endsWith(".apps.googleusercontent.com", "GOOGLE_OAUTH_CLIENTE_ID tiene que ser el ID de cliente OAuth (termina en .apps.googleusercontent.com)").optional(),
@@ -39,7 +40,7 @@ function leer() {
     NODE_ENV: process.env.NODE_ENV,
     DATABASE_URL: process.env.DATABASE_URL || undefined,
     DATABASE_SSL: process.env.DATABASE_SSL || undefined,
-    ACCESO_SIN_LOGIN: process.env.ACCESO_SIN_LOGIN || undefined,
+    SESSION_SECRET: process.env.SESSION_SECRET || undefined,
     GOOGLE_OAUTH_CLIENTE_ID: process.env.GOOGLE_OAUTH_CLIENTE_ID?.trim() || undefined,
     GOOGLE_OAUTH_CLIENTE_SECRETO: process.env.GOOGLE_OAUTH_CLIENTE_SECRETO?.trim() || undefined,
     GOOGLE_OAUTH_TOKEN: process.env.GOOGLE_OAUTH_TOKEN?.trim() || undefined,
@@ -62,9 +63,9 @@ function leer() {
   const e = r.data;
   const produccion = e.NODE_ENV === "production";
   const construyendo = process.env.NEXT_PHASE === "phase-production-build";
-  // El tablero muestra datos de personal: sin ingreso con Ciudad Digital no se publica (D-003).
-  if (produccion && !construyendo && !e.ACCESO_SIN_LOGIN) {
-    throw new Error("La app todavía no tiene ingreso con Ciudad Digital (D-003) y no arranca en producción. Ver docs/DECISIONES.md.");
+  // El tablero muestra datos de personal: sin la clave de las sesiones no arranca (D-012).
+  if (produccion && !construyendo && !e.SESSION_SECRET) {
+    throw new Error("Falta SESSION_SECRET: sin ella no se pueden firmar las sesiones y la app no arranca en producción (D-012).");
   }
   if (Boolean(e.GOOGLE_CUENTA_SERVICIO_EMAIL) !== Boolean(e.GOOGLE_CUENTA_SERVICIO_CLAVE)) {
     throw new Error("Entorno mal configurado: GOOGLE_CUENTA_SERVICIO_EMAIL y GOOGLE_CUENTA_SERVICIO_CLAVE van juntas. Revisá .env.example.");

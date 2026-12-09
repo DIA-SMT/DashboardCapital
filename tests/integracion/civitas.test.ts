@@ -93,4 +93,21 @@ describe("fuente Civitas", () => {
     expect(await cortesCivitas()).toEqual(["2026-12-15:4", "2027-01-05:4"]);
     expect(await contar("movimientos")).toBe(2);
   });
+
+  it("completa sexo, edad y título con el último corte subido a mano, aunque Civitas no haya cambiado", async () => {
+    const vacio = Object.fromEntries(
+      ["convenio_codigo", "situacion", "reparticion_codigo", "reparticion", "secretaria", "lugar_trabajo_codigo", "reparticion_trabajo", "secretaria_trabajo", "categoria",
+        "antiguedad_anios", "fecha_ingreso", "fecha_fin_contrato", "fecha_egreso", "agrupamiento"].map((c) => [c, null]),
+    );
+    const agente = { ...vacio, legajo: 1001, sexo: "FEMENINO", fecha_nacimiento: "1980-03-10", edad: 46, localidad: "YERBA BUENA", tipo_titulo: null, nivel_titulo: "SECUNDARIO", titulo: null, funcion: "ADMINISTRATIVA" };
+    await guardarCorte(db, { fecha: "2027-01-25", archivo: "export.xlsx", agentes: [agente as never], avisos: [] });
+    // Mismo Civitas y mismo mes que la última lectura buena: cambia solo el corte manual.
+    const r = await sincronizarFuente(db, "civitas", lectorDe(civitas(4)), { hoy: "2027-01-28" });
+    expect(r.estado).toBe("ok");
+    expect(r.avisos.map((a) => a.clave)).toContain("datos-del-ultimo-corte");
+    const [a] = await db.query<{ sexo: string; edad: number; localidad: string; nivel_titulo: string }>(
+      "select sexo, edad, localidad, nivel_titulo from agentes_corte a join cortes c on c.id = a.corte_id where c.origen = 'civitas' and c.fecha = '2027-01-28' and legajo = 1001",
+    );
+    expect(a).toEqual({ sexo: "FEMENINO", edad: 46, localidad: "YERBA BUENA", nivel_titulo: "SECUNDARIO" });
+  });
 });

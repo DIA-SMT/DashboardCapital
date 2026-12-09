@@ -5,8 +5,9 @@
 // Minimización (D-004, D-010): de Civitas se leen solo códigos y fechas laborales del legajo y
 // los nombres de los catálogos. El identificador de persona se usa en memoria para no contar dos
 // veces a un docente con dos cargos, y se descarta. Sexo, fecha de nacimiento, localidad y
-// título están en otra base (personas_produccion), a la que el tablero no accede.
-import { dia, entero, normalizarClave, texto, type Celda } from "./celdas.ts";
+// título están en otra base (personas_produccion), a la que el tablero no accede: se completan con
+// el último corte subido a mano de cada legajo (completarDatosPersonales).
+import { dia, edadA, entero, normalizarClave, texto, type Celda } from "./celdas.ts";
 import type { AgenteCorte, Aviso } from "./corte.ts";
 import { FuenteIncompatible, type Libro, type Movimiento } from "./fuentes.ts";
 
@@ -222,4 +223,53 @@ export function interpretarCivitas(libros: Libro[], fecha: string, conveniosCont
   }
   if (!agentes.length) throw new FuenteIncompatible("Con la regla de la nómina no quedó ningún agente: revisá la última liquidación en Civitas.");
   return { fecha, agentes, movimientos, ultimaLiquidacion, avisos };
+}
+
+/** Lo que Civitas no tiene y los cortes subidos a mano sí: el último valor conocido de cada legajo. */
+export type DatosPersonales = Pick<AgenteCorte, "legajo" | "sexo" | "fecha_nacimiento" | "localidad" | "tipo_titulo" | "nivel_titulo" | "titulo" | "funcion">;
+
+const edadValida = (nacimiento: string | null, fecha: string) => {
+  if (!nacimiento) return null;
+  const e = edadA(nacimiento, fecha);
+  return e >= 14 && e <= 100 ? e : null;
+};
+
+/**
+ * Completa sexo, fecha de nacimiento, localidad, título y función con el último corte subido a
+ * mano en el que aparece cada legajo (`anteriores`, de la base), y calcula la edad a la fecha del
+ * corte y de cada alta o baja. No agrega datos: son los que ya guardaron esos cortes (D-004).
+ * `ultimoCorte` es la fecha del corte manual más nuevo, para el aviso.
+ */
+export function completarDatosPersonales(r: InterpretacionCivitas, anteriores: DatosPersonales[], ultimoCorte: string | null): InterpretacionCivitas {
+  if (!anteriores.length) return r;
+  const porLegajo = new Map(anteriores.map((a) => [a.legajo, a]));
+  let sinDatos = 0;
+  const agentes = r.agentes.map((a) => {
+    const p = porLegajo.get(a.legajo);
+    if (!p) {
+      sinDatos++;
+      return a;
+    }
+    return {
+      ...a,
+      sexo: p.sexo,
+      fecha_nacimiento: p.fecha_nacimiento,
+      edad: edadValida(p.fecha_nacimiento, r.fecha),
+      localidad: p.localidad,
+      tipo_titulo: p.tipo_titulo,
+      nivel_titulo: p.nivel_titulo,
+      titulo: p.titulo,
+      funcion: p.funcion,
+    };
+  });
+  const movimientos = r.movimientos.map((m) => ({ ...m, edad: edadValida(porLegajo.get(m.legajo)?.fecha_nacimiento ?? null, m.fecha) }));
+  const desde = ultimoCorte ? ` (el más nuevo es del ${ultimoCorte.split("-").reverse().join("/")})` : "";
+  const avisos = r.avisos.filter((a) => a.clave !== "columnas-faltantes");
+  avisos.unshift({
+    clave: "datos-del-ultimo-corte",
+    mensaje:
+      `Civitas no tiene sexo, fecha de nacimiento, localidad, título ni función: salen del último corte subido a mano de cada agente${desde}.` +
+      (sinDatos ? ` ${sinDatos === 1 ? "Un agente no estaba" : `${sinDatos.toLocaleString("es-AR")} agentes no estaban`} en ningún corte y queda${sinDatos === 1 ? "" : "n"} sin esos datos.` : ""),
+  });
+  return { ...r, agentes, movimientos, avisos };
 }

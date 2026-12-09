@@ -8,10 +8,12 @@ import { contarPor, opcionesDeFiltro, resumen, secretariaPorGrupo } from "@/feat
 import { aQuery, resolverFiltro, type Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { numero } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Estructura" };
 
 export default async function PaginaEstructura({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const r = await resolverFiltro(q, p);

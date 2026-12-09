@@ -11,6 +11,7 @@ import { log, resumenError } from "@/lib/log";
 import { leerLibro } from "./excel";
 import { guardarCorte, importarPlanilla } from "./importar";
 import type { Ejecutor } from "@/lib/db/esquema";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export interface EstadoCarga {
   ok: boolean;
@@ -46,6 +47,7 @@ function comoEjecutor(q: <T>(t: string, p?: unknown[]) => Promise<T[]>): Ejecuto
  * del nombre de la hoja). Si es la planilla vieja completa, se importan todas sus hojas con fecha.
  */
 export async function cargarArchivoAccion(_: EstadoCarga | null, form: FormData): Promise<EstadoCarga> {
+  await exigirUsuario();
   const archivo = form.get("archivo");
   if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, mensaje: "Elegí un archivo .xlsx." };
   if (!/\.xlsx$/i.test(archivo.name)) return { ok: false, mensaje: "El archivo tiene que ser .xlsx (Excel). Si es de Google Sheets: Archivo → Descargar → Microsoft Excel." };
@@ -95,6 +97,7 @@ export async function cargarArchivoAccion(_: EstadoCarga | null, form: FormData)
 }
 
 export async function borrarCorteAccion(form: FormData) {
+  await exigirUsuario();
   const id = z.coerce.number().int().positive().safeParse(form.get("id"));
   if (!id.success) return;
   await conBase((q) => q("delete from cortes where id = $1", [id.data]));
@@ -109,6 +112,7 @@ const esquemaConvenio = z.object({
 });
 
 export async function guardarConvenioAccion(_: EstadoCarga | null, form: FormData): Promise<EstadoCarga> {
+  await exigirUsuario();
   const r = esquemaConvenio.safeParse(Object.fromEntries(form));
   if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revisá los datos." };
   const { codigo, nombre, grupo } = r.data;
@@ -126,6 +130,7 @@ export async function guardarConvenioAccion(_: EstadoCarga | null, form: FormDat
 
 /** Solo en modo local: carga la planilla de ejemplo (datos inventados) para ver el tablero. */
 export async function cargarEjemploAccion(): Promise<EstadoCarga> {
+  await exigirUsuario();
   if (!entorno.modoLocal || entorno.produccion) return { ok: false, mensaje: "Los datos de ejemplo solo se cargan en la base local." };
   const r = await conBase((q) => importarPlanilla(comoEjecutor(q), generarPlanillaEjemplo(), { archivo: "datos de ejemplo", reemplazar: true }));
   // Y las fuentes automáticas, apuntadas a sus planillas de ejemplo.

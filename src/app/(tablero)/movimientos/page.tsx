@@ -12,6 +12,7 @@ import type { Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { mesLargo } from "@/lib/fechas";
 import { conSigno, numero, SIN_DATO } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Movimientos" };
 
@@ -19,6 +20,7 @@ const ordenar = (datos: { etiqueta: string; cantidad: number }[], orden: readonl
   orden.map((etiqueta) => ({ etiqueta, cantidad: datos.find((d) => d.etiqueta === etiqueta)?.cantidad ?? 0 }));
 
 export default async function PaginaMovimientos({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const fuentes = await lecturas(q, ["altas", "bajas", "reubicaciones"]);

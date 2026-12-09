@@ -8,6 +8,7 @@ import { contarPor, opcionesDeFiltro, piramide, resumen, SIN_DATO } from "@/feat
 import { resolverFiltro, type Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { decimal, numero } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Perfil" };
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Perfil" };
 const ORDEN_NIVEL = ["PRIMARIO", "POST PRIMARIO", "SECUNDARIO", "CURSO DE CAPACITACION", "TITULO DE IDONEIDAD", "TERCIARIO", "UNIVERSITARIO", "NO TRAMITADO"];
 
 export default async function PaginaPerfil({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const r = await resolverFiltro(q, p);

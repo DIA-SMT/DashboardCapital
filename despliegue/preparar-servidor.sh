@@ -66,8 +66,8 @@ FIN
 # Tablero de Capital Humano en la VPS (docs/DESPLIEGUE-VPS.md). Modo 600, dueño $USUARIO.
 DATABASE_URL=postgres://$USUARIO:$CLAVE@127.0.0.1:5432/$BASE
 DATABASE_SSL=desactivado
-# Sin login propio todavía (D-003): el acceso lo cuida nginx con usuario y contraseña (D-011).
-ACCESO_SIN_LOGIN=si
+# Firma las sesiones del ingreso (D-012). Si cambia, todos vuelven a ingresar.
+SESSION_SECRET=$(openssl rand -base64 48)
 ENCABEZADOS_SEGURIDAD=nginx
 
 # Civitas (D-010): completar con los datos de .env.local. El certificado va en compartido/.

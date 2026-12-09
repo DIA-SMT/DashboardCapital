@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import type { Ejecutor } from "../../lib/db/esquema.ts";
 import { log } from "../../lib/log.ts";
-import { interpretarCivitas } from "../../domain/civitas.ts";
+import { completarDatosPersonales, interpretarCivitas, type DatosPersonales } from "../../domain/civitas.ts";
 import type { Aviso } from "../../domain/corte.ts";
 import { FUENTES, FuenteIncompatible, interpretarFuente, type Datos, type FuenteId, type Libro } from "../../domain/fuentes.ts";
 import { fecha as formatoFecha, hoyIso } from "../../lib/fechas.ts";
@@ -17,7 +17,7 @@ export type Lector = (referencia: string) => Promise<Libro>;
  * Cambia cuando cambia cómo se interpretan las planillas: entra en la huella, así la próxima
  * sincronización vuelve a escribir los datos aunque las planillas no hayan cambiado.
  */
-export const VERSION_INTERPRETACION = 1;
+export const VERSION_INTERPRETACION = 2;
 
 export type Estado = "ok" | "sin-cambios" | "error";
 
@@ -135,10 +135,15 @@ export async function sincronizarFuente(
   try {
     const libros: Libro[] = [];
     for (const ref of config.planillas) libros.push(await lector(ref));
-    // En Civitas entra el mes: al empezar uno nuevo se arma su corte aunque nada haya cambiado.
+    // En Civitas entran el mes (al empezar uno nuevo se arma su corte aunque nada haya cambiado) y
+    // los cortes subidos a mano, de donde salen los datos personales.
+    const manuales =
+      fuente === "civitas"
+        ? (await db.query<{ m: string }>("select count(*) || '/' || coalesce(max(cargado_at)::text, '') as m from cortes where origen = 'archivo'"))[0].m
+        : "";
     huella = createHash("sha256")
       .update(`v${VERSION_INTERPRETACION}`)
-      .update(fuente === "civitas" ? hoy.slice(0, 7) : "")
+      .update(fuente === "civitas" ? `${hoy.slice(0, 7)}|${manuales}` : "")
       .update(JSON.stringify(libros))
       .digest("hex");
     if (!forzar && huella === config.huella && config.estado !== "error") {
@@ -151,7 +156,16 @@ export async function sincronizarFuente(
       let mensaje: (filas: number) => string;
       if (fuente === "civitas") {
         const contados = await db.query<{ codigo: number }>("select codigo from convenios where grupo is not null");
-        const r = interpretarCivitas(libros, hoy, new Set(contados.map((c) => c.codigo)));
+        // Lo que Civitas no tiene sale del último corte subido a mano de cada legajo.
+        const anteriores = await db.query<DatosPersonales>(
+          `select distinct on (a.legajo) a.legajo, a.sexo, to_char(a.fecha_nacimiento, 'YYYY-MM-DD') as fecha_nacimiento, a.localidad,
+                  a.tipo_titulo, a.nivel_titulo, a.titulo, a.funcion
+             from agentes_corte a join cortes c on c.id = a.corte_id
+            where c.origen = 'archivo'
+            order by a.legajo, c.fecha desc`,
+        );
+        const [{ ultimo }] = await db.query<{ ultimo: string | null }>("select to_char(max(fecha), 'YYYY-MM-DD') as ultimo from cortes where origen = 'archivo'");
+        const r = completarDatosPersonales(interpretarCivitas(libros, hoy, new Set(contados.map((c) => c.codigo))), anteriores, ultimo);
         datos = { fuente, fecha: r.fecha, filas: r.agentes, movimientos: r.movimientos };
         avisos = r.avisos;
         const altas = r.movimientos.filter((m) => m.tipo === "alta").length;

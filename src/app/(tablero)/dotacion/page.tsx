@@ -9,10 +9,12 @@ import { contarPor, opcionesDeFiltro, resumen, SIN_DATO } from "@/features/table
 import { resolverFiltro, type Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { numero, textoPorcentaje } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Dotación" };
 
 export default async function PaginaDotacion({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const r = await resolverFiltro(q, p);

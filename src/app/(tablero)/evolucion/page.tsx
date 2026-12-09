@@ -9,6 +9,7 @@ import { resolverFiltro, type Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { fecha as formatoFecha } from "@/lib/fechas";
 import { conSigno, numero } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Evolución" };
 
@@ -24,6 +25,7 @@ function seriesPor(puntos: Punto[], categorias: string[], color: (i: number) => 
 }
 
 export default async function PaginaEvolucion({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const r = await resolverFiltro(q, p);

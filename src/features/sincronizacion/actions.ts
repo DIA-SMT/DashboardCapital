@@ -8,6 +8,7 @@ import { entorno } from "@/lib/entorno";
 import { log, resumenError } from "@/lib/log";
 import { crearLector, esReferenciaDesarrollo, REFERENCIA_CIVITAS } from "./lectores";
 import { sincronizarFuente, sincronizarTodas, type ResultadoSincronizacion } from "./motor";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export interface EstadoSincronizacion {
   ok: boolean;
@@ -27,6 +28,7 @@ function comoEstado(r: ResultadoSincronizacion): EstadoSincronizacion {
 
 /** Guarda los links de las planillas de una fuente y, si quedó activa, la sincroniza enseguida. */
 export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: FormData): Promise<EstadoSincronizacion> {
+  await exigirUsuario();
   const fuente = String(form.get("fuente") ?? "");
   if (!esFuente(fuente)) return { ok: false, mensaje: "Esa fuente no existe." };
   // Civitas no tiene links: se usa o no, y la conexión está en el entorno (D-010).
@@ -65,6 +67,7 @@ export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: 
 
 /** «Sincronizar ahora»: una fuente o todas las configuradas. */
 export async function sincronizarAccion(_: EstadoSincronizacion | null, form: FormData): Promise<EstadoSincronizacion> {
+  await exigirUsuario();
   const cual = String(form.get("fuente") ?? "todas");
   if (cual !== "todas" && !esFuente(cual)) return { ok: false, mensaje: "Esa fuente no existe." };
   try {

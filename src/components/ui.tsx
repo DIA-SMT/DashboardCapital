@@ -133,16 +133,21 @@ export function Indicador({
   );
 }
 
-/** Marca combinada: isologo municipal + «Ciudad San Miguel de Tucumán» + nombre del sistema. */
-export function MarcaCiudad({ compacta = false }: { compacta?: boolean }) {
+/**
+ * Marca combinada: isologo municipal + «Ciudad San Miguel de Tucumán» + nombre del sistema.
+ * `apretada`: entre 1024 y 1279 px oculta «Ciudad San Miguel de Tucumán», para que entren las
+ * secciones y el botón Salir en la barra.
+ */
+export function MarcaCiudad({ compacta = false, apretada = false }: { compacta?: boolean; apretada?: boolean }) {
+  const ajuste = apretada ? " lg:hidden xl:block" : "";
   return (
     <span className="flex items-center gap-2.5 text-left text-institucional">
       <Image src="/marca/logo-smt-iso.png" alt="" width={235} height={235} className="size-9 shrink-0 sm:size-10" priority />
-      <span className={compacta ? "sr-only" : "hidden leading-none min-[420px]:block"}>
+      <span className={compacta ? "sr-only" : `hidden leading-none min-[420px]:block${ajuste}`}>
         <small className="block text-[9px] font-bold tracking-[0.1em] uppercase">Ciudad</small>
         <b className="block max-w-[118px] font-display text-[15px] leading-[1.02] font-extrabold">San Miguel de Tucumán</b>
       </span>
-      <i aria-hidden="true" className={compacta ? "hidden" : "mx-1.5 hidden h-9 w-[1.5px] shrink-0 bg-azul-suave min-[420px]:block"} />
+      <i aria-hidden="true" className={compacta ? "hidden" : `mx-1.5 hidden h-9 w-[1.5px] shrink-0 bg-azul-suave min-[420px]:block${ajuste}`} />
       <span className="leading-none">
         <b className="block font-display text-[20px] font-extrabold tracking-tight text-primario">Capital Humano</b>
         <small className="mt-0.5 block text-[11px] whitespace-nowrap text-texto-secundario">Tablero de indicadores</small>

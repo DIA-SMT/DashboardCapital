@@ -9,6 +9,7 @@ import { evaluaciones, lecturas, periodosEvaluacion } from "@/features/indicador
 import type { Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { decimal, numero, porcentaje, SIN_DATO } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Evaluaciones" };
 
@@ -18,6 +19,7 @@ const conPorcentaje = (n: number) => `${decimal(n)} %`;
 const promedio = (n: number | null) => (n === null ? "—" : decimal(n));
 
 export default async function PaginaEvaluaciones({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const pedido = Array.isArray(p.periodo) ? p.periodo[0] : p.periodo;
   const datos = await conBase(async (q) => {

@@ -4,6 +4,46 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-013 · Sexo, edad, localidad y título del corte de Civitas salen del último corte subido a mano
+
+**Fecha:** 2026-12-09 · **Pidió:** Dirección de Capital Humano
+
+**Contexto.** El corte que se arma desde Civitas (D-010) trae solo datos laborales: la base no tiene sexo, fecha de nacimiento, localidad ni título a los que el usuario pueda acceder (docs/PEDIDOS.md #4). Con ese corte como el más nuevo, el tablero mostraba el total de agentes y nada del perfil.
+
+**Decisión.**
+- Al armar el corte de Civitas, a cada legajo se le copian sexo, fecha de nacimiento, localidad, título y función del último corte subido a mano donde aparece. La edad se calcula a la fecha del corte, y en altas y bajas, a la fecha del movimiento.
+- Los legajos que no están en ningún corte subido a mano quedan sin esos datos. El aviso del corte dice cuántos son y de qué fecha es el último corte subido a mano.
+- Subir un corte a mano vuelve a armar el de Civitas en la próxima sincronización. Cada mes también se vuelve a armar, para que la edad no quede vieja.
+
+**Consecuencias.** No entra a la base ningún dato que no estuviera ya (D-004). Las altas nuevas aparecen sin perfil hasta el próximo corte subido a mano o hasta que Sistemas habilite la vista pedida.
+
+---
+
+## D-012 · Ingreso con usuario y contraseña propios del tablero
+
+**Fecha:** 2026-12-09 · **Pidió:** Dirección de Capital Humano · **Decidió:** Dirección de Inteligencia Artificial
+
+**Contexto.** Con D-011 se entraba con un usuario y contraseña compartido que pedía el navegador (nginx). Capital Humano pidió un ingreso de verdad. El estándar pide Ciudad Digital (Cidituc), que sigue sin estar pedido para este sistema (docs/PEDIDOS.md #3).
+
+**Decisión.**
+- El tablero tiene sus propias cuentas, como DimTest: correo, nombre y contraseña. Es una excepción al estándar 03 hasta que esté Cidituc. Reemplaza a D-003 y al `auth_basic` de D-011.
+- Las cuentas las crea la DIA con `npm run usuarios` en la VPS. El script muestra una contraseña temporal una sola vez; al primer ingreso, la persona elige una propia (8 caracteres o más).
+- Contraseñas con scrypt. Sesión en una cookie firmada (`__Host-`, HttpOnly, Secure, SameSite=Lax) que vence a los 60 minutos sin uso y a las 10 horas del ingreso. Restablecer, desactivar o cambiar la contraseña cierra las otras sesiones (`sesion_version`).
+- Límite de intentos: 5 fallidos por cuenta o 20 por IP en 15 minutos. Los intentos se guardan 30 días. En el registro va solo el motivo del rechazo, nunca el correo ni la IP.
+- Cada página y cada acción llaman a `exigirUsuario()`. `proxy.ts` solo redirige a `/ingresar` y renueva la cookie.
+- La app no arranca en producción sin `SESSION_SECRET`. `ACCESO_SIN_LOGIN` deja de existir.
+- Todas las cuentas ven y pueden hacer lo mismo. Si hace falta separar quién carga datos de quién solo mira, se agrega un rol.
+
+**Alternativas descartadas.**
+- Seguir con el usuario de nginx: es compartido, no dice quién entró y no se puede dar de baja a una sola persona.
+- Esperar a Cidituc: deja a Capital Humano con el ingreso actual hasta entonces.
+
+**Consecuencias.**
+- El tablero guarda correo y nombre de quienes lo usan (empleados de Capital Humano, no agentes de la nómina).
+- No hay «Olvidé mi contraseña»: la restablece la DIA. Cuando llegue Cidituc, se reemplaza este ingreso y se borran las tablas `usuarios` e `intentos_ingreso`.
+
+---
+
 ## D-011 · El tablero corre en la VPS de la Dirección, con usuario y contraseña en nginx
 
 **Fecha:** 2026-12-09 · **Decidió:** Dirección de Inteligencia Artificial

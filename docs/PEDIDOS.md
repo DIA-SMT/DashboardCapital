@@ -8,7 +8,7 @@ Lo que el tablero necesita de otras áreas para avanzar.
 |---|---|---|---|---|---|---|---|
 | 1 | Conectar la cuenta de Google de la DIA al tablero | DIA (quien administra la cuenta) | Que el tablero lea las planillas reales | Planillas de ejemplo en desarrollo | | | |
 | 2 | Compartir las 8 planillas con la cuenta de la DIA | Dirección de Capital Humano y las áreas dueñas de cada planilla | Movimientos, Asistencia, Evaluaciones, Selección y Censo con datos reales | Ninguno: sin acceso no hay datos | | | |
-| 3 | Rama de la app en el login de Ciudad Digital | Equipo Cidituc | Salir a producción (D-003) | `ACCESO_SIN_LOGIN=si` solo para una demo en la red interna | | | |
+| 3 | Rama de la app en el login de Ciudad Digital | Equipo Cidituc | Reemplazar las cuentas propias del tablero | Usuario y contraseña propios del tablero (D-012) | | | |
 | 4 | Civitas: usuario propio del tablero y vista de datos personales mínimos (certificado fijo, opcional) | Sistemas | Sexo, edad, localidad y título en los cortes de Civitas; un usuario que ve solo lo necesario | Usuario de exploración; el certificado se fija con `npm run civitas:certificado` | | | |
 
 ---

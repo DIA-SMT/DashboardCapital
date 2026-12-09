@@ -8,6 +8,7 @@ import { Procedencia, SinFuente } from "@/features/indicadores/components/fuente
 import { conteos, grupos, lecturas } from "@/features/indicadores/consultas";
 import { conBase } from "@/lib/db";
 import { numero, textoPorcentaje } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Censo" };
 
@@ -15,6 +16,7 @@ const ordenar = (datos: { etiqueta: string; cantidad: number }[], orden: readonl
   orden.map((etiqueta) => ({ etiqueta, cantidad: datos.find((d) => d.etiqueta === etiqueta)?.cantidad ?? 0 }));
 
 export default async function PaginaCenso() {
+  await exigirUsuario();
   const datos = await conBase(async (q) => {
     const fuentes = await lecturas(q, ["censo"]);
     const [grupo] = await grupos(q, "censo");

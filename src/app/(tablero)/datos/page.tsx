@@ -14,10 +14,12 @@ import { conBase } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
 import { fecha as formatoFecha, fechaHora, hoyIso } from "@/lib/fechas";
 import { numero } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Datos" };
 
 export default async function PaginaDatos() {
+  await exigirUsuario();
   const { cortes, catalogo, historico, fuentes, sincronizaciones } = await conBase(async (q) => ({
     cortes: await cortesCargados(q),
     catalogo: await convenios(q),

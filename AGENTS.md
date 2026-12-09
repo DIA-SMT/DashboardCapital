@@ -34,7 +34,8 @@ Sigue los estándares de la DIA (`estandares-dia`). Ante la duda, mandan ellos. 
 
 ## Seguridad
 - RLS en todas las tablas. `import "server-only"` en todo lo que toque la base.
-- La app no arranca en producción sin login salvo `ACCESO_SIN_LOGIN=si` (D-003). Cuando llegue Cidituc, cada página y acción llama a `exigirUsuario()`.
+- Ingreso con usuario y contraseña propios (D-012, `src/lib/auth/`, `src/features/acceso/`). Cada página y cada acción llaman a `exigirUsuario()`: el `proxy.ts` y el layout no son la barrera. Las cuentas se crean con `npm run usuarios`. Sin `SESSION_SECRET` la app no arranca en producción.
+- Nunca loguear correos, contraseñas ni IP de los intentos de ingreso: solo el motivo.
 
 ## Visual
 - Estilo DimTest / Applaza (D-002). Tokens en `src/app/globals.css`, nada de colores sueltos. Piezas en `src/components/ui.tsx`.

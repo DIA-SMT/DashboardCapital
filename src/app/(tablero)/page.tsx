@@ -10,10 +10,12 @@ import { aQuery, resolverFiltro, type Parametros } from "@/features/tablero/filt
 import { conBase } from "@/lib/db";
 import { fecha as formatoFecha } from "@/lib/fechas";
 import { conSigno, decimal, numero, SIN_DATO, textoPorcentaje } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Resumen" };
 
 export default async function PaginaResumen({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const r = await resolverFiltro(q, p);

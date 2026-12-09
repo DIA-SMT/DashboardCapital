@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOJAS_CIVITAS, interpretarCivitas } from "./civitas";
+import { completarDatosPersonales, HOJAS_CIVITAS, interpretarCivitas } from "./civitas";
 import type { Celda } from "./celdas";
 import { FuenteIncompatible, type Libro } from "./fuentes";
 
@@ -151,5 +151,38 @@ describe("interpretarCivitas", () => {
     const libro = libroCivitas([activo(1)]);
     expect(() => interpretarCivitas([{ ...libro, hojas: libro.hojas.filter((h) => h.nombre !== "SECTORES") }], HOY)).toThrow(FuenteIncompatible);
     expect(() => interpretarCivitas([libroCivitas([])], HOY)).toThrow(FuenteIncompatible);
+  });
+});
+
+describe("completarDatosPersonales", () => {
+  const base = () =>
+    interpretarCivitas(
+      [libroCivitas([activo(1), activo(2), activo(3, { INGRESO: "2025-06-02", EGRESO: "2026-10-31", ULTIMA_LIQUIDACION: "2026-10-20", MOTIVO_BAJA: 2 })])],
+      HOY,
+    );
+  const datos = (legajo: number, fecha_nacimiento: string) => ({
+    legajo,
+    sexo: "FEMENINO" as const,
+    fecha_nacimiento,
+    localidad: "SAN MIGUEL DE TUCUMAN",
+    tipo_titulo: "UNIVERSITARIO",
+    nivel_titulo: "GRADO",
+    titulo: "ABOGADA",
+    funcion: "ADMINISTRATIVA",
+  });
+
+  it("toma los datos del último corte manual y calcula la edad a cada fecha", () => {
+    const r = completarDatosPersonales(base(), [datos(1, "1980-12-10"), datos(3, "1990-01-15")], "2026-12-02");
+    expect(r.agentes[0]).toMatchObject({ legajo: 1, sexo: "FEMENINO", localidad: "SAN MIGUEL DE TUCUMAN", titulo: "ABOGADA", edad: 45 });
+    // 2 no estaba en ningún corte: sigue sin datos.
+    expect(r.agentes[1]).toMatchObject({ legajo: 2, sexo: null, edad: null });
+    expect(r.movimientos.find((m) => m.tipo === "baja")).toMatchObject({ legajo: 3, edad: 36 });
+    expect(r.avisos.map((a) => a.clave)).toEqual(["datos-del-ultimo-corte"]);
+    expect(r.avisos[0].mensaje).toMatch(/02\/12\/2026.*Un agente no estaba en ningún corte/);
+  });
+
+  it("sin cortes manuales deja el aviso de lo que falta", () => {
+    const r = completarDatosPersonales(base(), [], null);
+    expect(r.avisos.map((a) => a.clave)).toContain("columnas-faltantes");
   });
 });

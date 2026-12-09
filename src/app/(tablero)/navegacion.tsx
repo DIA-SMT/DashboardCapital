@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Database,
   LayoutDashboard,
+  LogOut,
   Menu,
   NotebookPen,
   UserRoundPlus,
@@ -20,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MarcaCiudad } from "@/components/ui";
+import { salirAccion } from "@/features/acceso/actions";
 
 interface Item {
   href: string;
@@ -54,7 +56,7 @@ const DE_NOMINA = new Set(NOMINA.map((i) => i.href));
  * secciones de la nómina, una fila de pestañas debajo. Debajo de 1024 px las secciones pasan a un
  * menú que entra desde la derecha.
  */
-export function Navegacion() {
+export function Navegacion({ nombre }: { nombre: string }) {
   const ruta = usePathname();
   const params = useSearchParams();
   const [abierto, setAbierto] = useState(false);
@@ -112,7 +114,7 @@ export function Navegacion() {
       <header className="sticky top-0 z-40 border-b border-borde bg-superficie shadow-[0_1px_0_rgb(9_35_76/0.03)]">
         <div className="flex h-[72px] items-center gap-4 px-4 sm:px-6 2xl:px-10">
           <Link href="/" aria-label="Tablero de Capital Humano, ir al resumen" className="-ml-1 shrink-0 rounded-xl p-1">
-            <MarcaCiudad />
+            <MarcaCiudad apretada />
           </Link>
 
           <nav aria-label="Secciones del tablero" className="hidden min-w-0 flex-1 justify-center lg:flex">
@@ -135,7 +137,16 @@ export function Navegacion() {
               ))}
             </ul>
           </nav>
-          <span className="hidden w-[120px] shrink-0 2xl:block" aria-hidden="true" />
+          <form action={salirAccion} className="hidden shrink-0 lg:block">
+            <button
+              type="submit"
+              title={`Ingresaste como ${nombre}`}
+              className="inline-flex h-11 items-center gap-2 rounded-[14px] border border-borde bg-superficie px-3.5 text-[14px] font-semibold text-institucional hover:bg-superficie-azul hover:text-primario"
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              Salir
+            </button>
+          </form>
 
           <button
             ref={botonMenu}
@@ -211,6 +222,16 @@ export function Navegacion() {
           </p>
           <ul aria-labelledby="menu-gestion">{OTRAS.map((i) => enlaceMenu(i))}</ul>
         </nav>
+        <form action={salirAccion} className="mt-auto border-t border-borde pt-4">
+          <p className="mb-2 truncate text-sm text-texto-secundario">Ingresaste como {nombre}</p>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] border border-borde bg-superficie px-4 text-[15px] font-bold text-institucional hover:bg-superficie-azul hover:text-primario"
+          >
+            <LogOut aria-hidden="true" className="size-[18px]" />
+            Salir
+          </button>
+        </form>
       </aside>
     </>
   );

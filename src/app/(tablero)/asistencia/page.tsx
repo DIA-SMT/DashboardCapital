@@ -11,6 +11,7 @@ import type { Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { mesLargo } from "@/lib/fechas";
 import { decimal, numero, porcentaje, SIN_DATO } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Asistencia" };
 
@@ -18,6 +19,7 @@ const DURACIONES = ["1 día", "2 a 3", "4 a 7", "8 a 30", "Más de 30"];
 const conPorcentaje = (n: number) => `${decimal(n)} %`;
 
 export default async function PaginaAsistencia({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
     const fuentes = await lecturas(q, ["controles", "licencias"]);

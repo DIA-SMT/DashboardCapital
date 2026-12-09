@@ -82,7 +82,7 @@ La planilla completa también se puede subir desde **Datos**, pero puede pasar e
 
 ## 4. Puesta en producción
 
-Corre en la VPS de la Dirección, con Postgres local y usuario y contraseña en nginx mientras falta el ingreso con Ciudad Digital (D-011). Cómo se instala, se despliega y se vuelve atrás: [docs/DESPLIEGUE-VPS.md](docs/DESPLIEGUE-VPS.md).
+Corre en la VPS de la Dirección, con Postgres local (D-011). Se ingresa con usuario y contraseña propios del tablero (D-012). Cómo se instala, se despliega y se vuelve atrás: [docs/DESPLIEGUE-VPS.md](docs/DESPLIEGUE-VPS.md).
 
 ### Variables
 
@@ -91,7 +91,7 @@ Corre en la VPS de la Dirección, con Postgres local y usuario y contraseña en 
 | `DATABASE_URL` | Sí, en producción | Postgres de la app. Sin ella: modo local | Sí |
 | `DIRECT_URL` | No | Conexión directa para `db:migrar` si `DATABASE_URL` pasa por un pooler | Sí |
 | `DATABASE_SSL` | No | `requerido` (por defecto, salvo localhost) o `desactivado` | No |
-| `ACCESO_SIN_LOGIN` | Solo para una demo | `si` deja arrancar la app en producción sin login, en una red interna controlada | No |
+| `SESSION_SECRET` | Sí, en producción | Firma la cookie de sesión del ingreso, 32 caracteres o más (`openssl rand -base64 48`). Si cambia, todos vuelven a ingresar | Sí |
 | `ENCABEZADOS_SEGURIDAD` | No | `nginx` si el proxy ya pone los encabezados de seguridad | No |
 | `GOOGLE_OAUTH_CLIENTE_ID` | Para las fuentes automáticas | ID del cliente OAuth «App de escritorio» de la DIA | No |
 | `GOOGLE_OAUTH_CLIENTE_SECRETO` | Junto con la anterior | Secreto de ese cliente | Sí |

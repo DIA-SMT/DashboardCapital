@@ -10,6 +10,7 @@ import { conteos, grupos, lecturas } from "@/features/indicadores/consultas";
 import type { Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
 import { numero, textoPorcentaje } from "@/lib/formato";
+import { exigirUsuario } from "@/lib/auth/sesion";
 
 export const metadata: Metadata = { title: "Selección" };
 
@@ -17,6 +18,7 @@ const ordenar = (datos: { etiqueta: string; cantidad: number }[], orden: readonl
   orden.map((etiqueta) => ({ etiqueta, cantidad: datos.find((d) => d.etiqueta === etiqueta)?.cantidad ?? 0 }));
 
 export default async function PaginaSeleccion({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await exigirUsuario();
   const p = await searchParams;
   const pedido = Array.isArray(p.proceso) ? p.proceso[0] : p.proceso;
   const datos = await conBase(async (q) => {
