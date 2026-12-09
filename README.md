@@ -82,7 +82,7 @@ La planilla completa también se puede subir desde **Datos**, pero puede pasar e
 
 ## 4. Puesta en producción
 
-Todavía no está en producción: falta el ingreso con Ciudad Digital (D-003).
+Corre en la VPS de la Dirección, con Postgres local y usuario y contraseña en nginx mientras falta el ingreso con Ciudad Digital (D-011). Cómo se instala, se despliega y se vuelve atrás: [docs/DESPLIEGUE-VPS.md](docs/DESPLIEGUE-VPS.md).
 
 ### Variables
 
@@ -153,6 +153,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 | [docs/DECISIONES.md](docs/DECISIONES.md) | Registro de decisiones |
 | [docs/fuentes.md](docs/fuentes.md) | Fuentes automáticas: puesta en marcha, qué se lee de cada planilla, errores |
 | [docs/PEDIDOS.md](docs/PEDIDOS.md) | Lo que hace falta de otras áreas |
+| [docs/DESPLIEGUE-VPS.md](docs/DESPLIEGUE-VPS.md) | El tablero en la VPS: instalación, despliegue, copias de la base |
 
 ## 8. Pendientes
 
@@ -160,7 +161,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - [x] Importar la planilla real y validar los totales contra la planilla y el Data Studio (D-006).
 - [x] Etapa 2: sincronización de las otras planillas y sus páginas (D-007, D-008).
 - [ ] Conectar la cuenta de Google de la DIA y compartir las planillas (docs/PEDIDOS.md #1 y #2). Después, revisar con las planillas reales los encabezados y los avisos de columnas faltantes.
-- [ ] Tarea programada en el despliegue elegido (Vercel Cron o timer de systemd).
+- [x] Tarea programada: timer de systemd en la VPS (D-011).
 - [x] Leer la nómina, las altas y las bajas de Civitas (D-010).
 - [ ] Civitas: usuario propio y vista con datos personales mínimos (docs/PEDIDOS.md #4).
-- [ ] Despliegue: servidor, base y runbook (`docs/despliegue.md`).
+- [x] Despliegue: VPS de la Dirección, Postgres local y runbook (D-011, docs/DESPLIEGUE-VPS.md).

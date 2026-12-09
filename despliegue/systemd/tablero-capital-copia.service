@@ -1,0 +1,8 @@
+# Copia diaria de la base (despliegue/copiar-base.sh).
+[Unit]
+Description=Tablero de Capital Humano: copia de la base
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/tablero-capital/copiar-base.sh

@@ -1,0 +1,10 @@
+# Cada hora en punto, de 7 a 20, hora de Tucumán (la VPS corre en UTC).
+[Unit]
+Description=Tablero de Capital Humano: sincronizar cada hora de 7 a 20
+
+[Timer]
+OnCalendar=*-*-* 07..20:00:00 America/Argentina/Tucuman
+Persistent=false
+
+[Install]
+WantedBy=timers.target
