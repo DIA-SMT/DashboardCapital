@@ -15,6 +15,8 @@ export interface EstadoFuente {
   mensaje: string | null;
   filas: number | null;
   avisos: Aviso[];
+  /** Altas y bajas con Civitas en uso (D-010): los datos salen de ahí, no de la planilla. */
+  desdeCivitas?: boolean;
 }
 
 /** Las fuentes en el orden de FUENTES, con su configuración y el resultado de la última sincronización. */
@@ -23,7 +25,18 @@ export async function estadoFuentes(q: Consulta): Promise<EstadoFuente[]> {
     "select id, planillas, activa, sincronizada_at, estado, mensaje, filas, avisos from fuentes",
   );
   const porId = new Map(filas.map((f) => [f.id, f]));
-  return FUENTES.map((f) => ({
+  const civitas = porId.get("civitas");
+  const civitasEnUso = !!civitas && civitas.planillas.length > 0 && civitas.activa;
+  // Con Civitas en uso, las altas y bajas ya están: se muestran con lo que trajo Civitas.
+  const movimientos = civitasEnUso
+    ? new Map(
+        (await q<{ tipo: string; cantidad: number }>("select tipo, count(*)::int as cantidad from movimientos group by tipo")).map((r) => [
+          r.tipo === "alta" ? "altas" : "bajas",
+          r.cantidad,
+        ]),
+      )
+    : null;
+  const lista: EstadoFuente[] = FUENTES.map((f) => ({
     planillas: [],
     activa: true,
     sincronizada_at: null,
@@ -37,6 +50,20 @@ export async function estadoFuentes(q: Consulta): Promise<EstadoFuente[]> {
     planilla: f.planilla,
     descripcion: f.descripcion,
   }));
+  if (!movimientos || !civitas) return lista;
+  return lista.map((f) =>
+    f.id === "altas" || f.id === "bajas"
+      ? {
+          ...f,
+          desdeCivitas: true,
+          sincronizada_at: civitas.sincronizada_at,
+          estado: civitas.estado,
+          mensaje: null,
+          filas: movimientos.get(f.id) ?? 0,
+          avisos: [],
+        }
+      : f,
+  );
 }
 
 export interface Sincronizacion {

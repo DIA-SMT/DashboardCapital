@@ -60,6 +60,15 @@ describe("fuente Civitas", () => {
     expect(await contar("movimientos", "tipo = 'baja' and motivo = 'RENUNCIA'")).toBe(1);
   });
 
+  it("en Datos, altas y bajas figuran como «Desde Civitas» con lo que trajo, no como sin configurar", async () => {
+    const { estadoFuentes } = await import("@/features/sincronizacion/consultas");
+    const fuentes = await estadoFuentes((texto, params) => db.query(texto, params));
+    const de = (id: string) => fuentes.find((f) => f.id === id);
+    expect(de("altas")).toMatchObject({ desdeCivitas: true, estado: "ok", filas: 1, planillas: [] });
+    expect(de("bajas")).toMatchObject({ desdeCivitas: true, estado: "ok", filas: 1 });
+    expect(de("reubicaciones")?.desdeCivitas).toBeUndefined();
+  });
+
   it("deja un corte por mes: el del mes en curso se reemplaza", async () => {
     await sincronizarFuente(db, "civitas", lectorDe(civitas(4)), { hoy: "2026-12-15" });
     expect(await cortesCivitas()).toEqual(["2026-12-15:4"]);
