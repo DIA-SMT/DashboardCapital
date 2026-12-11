@@ -68,6 +68,18 @@ describe("fuentes sincronizadas", () => {
     expect([...codigos].some((c) => c.startsWith("AUDITOR") || c === "DIA" || c === "MES")).toBe(false);
   });
 
+  it("los renglones de plantilla (solo la fecha) se saltean sin aviso; una fila con datos y sin auditados, no", () => {
+    const encabezado = ["FECHA", "MES", "DIA", "AUDITADOS", "PRESENTES", "AUSENTES", "TIPO", "REPARTICION"];
+    const libro = (filas: (string | number)[][]) => ({ titulo: "INDICADORES AUDITORIAS", hojas: [{ nombre: "Hoja1", filas: [encabezado, ...filas] }] });
+    const control = [46000, 12, 9, 10, 8, 2, "SORPRESIVO", "DIRECCION X"];
+    const plantilla = [46001, 12, 10, "", "", "", "", ""];
+    const r = interpretarFuente("controles", [libro([control, plantilla, plantilla])]);
+    expect(r.datos.filas).toHaveLength(1);
+    expect(r.avisos.some((a) => a.clave === "filas-descartadas")).toBe(false);
+    const incompleta = [46002, 12, 11, "", 5, "", "SORPRESIVO", ""];
+    expect(interpretarFuente("controles", [libro([control, incompleta])]).avisos.some((a) => a.clave === "filas-descartadas")).toBe(true);
+  });
+
   it("una licencia que aparece en dos planillas se cuenta una vez", () => {
     const [libro] = librosEjemplo("licencias");
     const una = interpretarFuente("licencias", [libro]);

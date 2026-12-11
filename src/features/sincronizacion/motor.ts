@@ -17,7 +17,7 @@ export type Lector = (referencia: string) => Promise<Libro>;
  * Cambia cuando cambia cómo se interpretan las planillas: entra en la huella, así la próxima
  * sincronización vuelve a escribir los datos aunque las planillas no hayan cambiado.
  */
-export const VERSION_INTERPRETACION = 2;
+export const VERSION_INTERPRETACION = 3;
 
 export type Estado = "ok" | "sin-cambios" | "error";
 

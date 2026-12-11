@@ -348,6 +348,10 @@ function interpretarControles(libros: Libro[]): Interpretacion {
     for (const r of t.registros) {
       const fecha = dia(r.fecha);
       const auditados = entero(r.auditados);
+      // Renglón de plantilla: tiene la fecha (y el mes y el día que salen de ella) pero el control
+      // todavía no se cargó. No es un error: se saltea sin avisar.
+      const vacio = (v: Celda | undefined) => v === null || v === undefined || String(v).trim() === "";
+      if (auditados === null && [r.presentes, r.ausentes, r.hora, r.tipo, r.lugar, r.cod_rep, r.reparticion].every(vacio)) continue;
       if (!fecha || auditados === null || auditados < 0) {
         descartadas++;
         continue;
