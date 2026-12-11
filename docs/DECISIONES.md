@@ -4,6 +4,22 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-015 · Un tablero más simple: nómina, altas y bajas y auditorías
+
+**Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano
+
+**Contexto.** Capital Humano pidió simplificar el tablero y enfocarlo en la nómina de agentes, las auditorías laborales y las altas y bajas. Pidió sacar el censo, el relevamiento de CV y las entrevistas, el informe de contratados y Medicina Laboral. Compartió con la cuenta de la DIA la planilla de la nómina, la de altas y bajas y la de auditorías.
+
+**Decisión.**
+- Se sacan las páginas Evaluaciones, Selección y Censo, y la parte de licencias médicas. «Asistencia» pasa a llamarse **Auditorías** (`/auditorias`) y muestra solo los controles del Departamento de Auditoría Laboral.
+- Esas cuatro fuentes (`FUENTES_RETIRADAS` en `src/domain/fuentes.ts`) no aparecen en Datos y no se sincronizan. La lectura queda escrita, con sus tests, por si se vuelven a pedir. Sus tablas quedan vacías: nunca se cargaron con datos reales.
+- Reubicaciones sigue en Movimientos: no estaba en la lista de lo que se saca.
+- La planilla de la nómina y la de altas y bajas no se configuran como fuentes: la nómina, las altas y las bajas salen de Civitas (D-010), y los cortes de la planilla de la nómina ya están cargados.
+
+**Consecuencias.** Si se vuelve a pedir alguna, se saca de `FUENTES_RETIRADAS` y se recupera su página del historial de git.
+
+---
+
 ## D-014 · Sección Usuarios para quienes administran
 
 **Fecha:** 2026-12-09 · **Pidió:** Dirección de Capital Humano · **Decidió:** Dirección de Inteligencia Artificial

@@ -37,6 +37,15 @@ export type FuenteId = (typeof FUENTES)[number]["id"];
 export type FuentePlanilla = (typeof FUENTES_PLANILLA)[number]["id"];
 export const esFuente = (v: string): v is FuenteId => FUENTES.some((f) => f.id === v);
 
+/**
+ * Lo que Capital Humano pidió sacar del tablero para dejarlo enfocado en la nómina, las altas y
+ * bajas y las auditorías (D-015). No se muestran ni se sincronizan; la lectura queda escrita por
+ * si se vuelven a pedir.
+ */
+export const FUENTES_RETIRADAS: readonly FuenteId[] = ["licencias", "evaluaciones", "seleccion", "censo"];
+export const FUENTES_EN_USO = FUENTES.filter((f) => !FUENTES_RETIRADAS.includes(f.id));
+export const esFuenteEnUso = (v: string): v is FuenteId => esFuente(v) && !FUENTES_RETIRADAS.includes(v);
+
 export interface Libro {
   titulo: string;
   hojas: Hoja[];

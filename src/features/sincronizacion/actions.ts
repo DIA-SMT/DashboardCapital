@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { Aviso } from "@/domain/corte";
-import { esFuente, FUENTES, idDePlanilla } from "@/domain/fuentes";
+import { esFuenteEnUso, FUENTES, idDePlanilla } from "@/domain/fuentes";
 import { baseDirecta } from "@/lib/db";
 import { entorno } from "@/lib/entorno";
 import { log, resumenError } from "@/lib/log";
@@ -30,7 +30,7 @@ function comoEstado(r: ResultadoSincronizacion): EstadoSincronizacion {
 export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: FormData): Promise<EstadoSincronizacion> {
   await exigirUsuario();
   const fuente = String(form.get("fuente") ?? "");
-  if (!esFuente(fuente)) return { ok: false, mensaje: "Esa fuente no existe." };
+  if (!esFuenteEnUso(fuente)) return { ok: false, mensaje: "Esa fuente no existe." };
   // Civitas no tiene links: se usa o no, y la conexión está en el entorno (D-010).
   const escritas = (fuente === "civitas" ? (form.get("usar") === "on" ? REFERENCIA_CIVITAS : "") : String(form.get("planillas") ?? ""))
     .split(/[\s,;]+/)
@@ -69,7 +69,7 @@ export async function guardarFuenteAccion(_: EstadoSincronizacion | null, form: 
 export async function sincronizarAccion(_: EstadoSincronizacion | null, form: FormData): Promise<EstadoSincronizacion> {
   await exigirUsuario();
   const cual = String(form.get("fuente") ?? "todas");
-  if (cual !== "todas" && !esFuente(cual)) return { ok: false, mensaje: "Esa fuente no existe." };
+  if (cual !== "todas" && !esFuenteEnUso(cual)) return { ok: false, mensaje: "Esa fuente no existe." };
   try {
     const db = await baseDirecta();
     if (cual !== "todas") {

@@ -14,17 +14,16 @@ export const PAGINA_DE_FUENTE: Record<FuenteId, string> = {
   altas: "/movimientos",
   bajas: "/movimientos",
   reubicaciones: "/movimientos",
-  controles: "/asistencia",
-  licencias: "/asistencia",
-  evaluaciones: "/evaluaciones",
-  seleccion: "/seleccion",
-  censo: "/censo",
+  controles: "/auditorias",
+  // Retiradas (D-015): no se muestran en Datos.
+  licencias: "/",
+  evaluaciones: "/",
+  seleccion: "/",
+  censo: "/",
 };
 
 const AYUDA: Partial<Record<FuenteId, string>> = {
-  licencias: "Medicina Laboral arma una planilla por período: pegá todas. Si un parte aparece en dos, se cuenta una vez.",
-  seleccion: "Una planilla por proceso de selección (relevamiento de CV, entrevistas en la Dirección).",
-  evaluaciones: "La planilla con la hoja HISTORICO_EVALUACIONES y las hojas por período.",
+  controles: "La planilla INDICADORES AUDITORIAS, con la hoja de controles.",
 };
 
 type Estado = { texto: string; icono: LucideIcon; clase: string };
@@ -71,7 +70,7 @@ export function SeccionFuentes({
     <section aria-labelledby="titulo-fuentes" className="space-y-4">
       <TituloSeccion id="titulo-fuentes">Fuentes automáticas</TituloSeccion>
       <p className="max-w-3xl text-sm text-texto-secundario">
-        La nómina, las altas y las bajas pueden leerse directo de Civitas, con un usuario de solo lectura. Las planillas de Google que ya usa Capital Humano (altas, bajas, reubicaciones, controles, licencias, evaluaciones, selección y censo) se leen solas cada cierto tiempo, y también cuando apretás «Sincronizar».
+        La nómina, las altas y las bajas pueden leerse directo de Civitas, con un usuario de solo lectura. Las planillas de Google que ya usa Capital Humano (auditorías y reubicaciones) se leen solas cada hora, y también cuando apretás «Sincronizar».
         Se siguen cargando como hasta ahora; el tablero toma lo que haya. De cada planilla se guarda solo lo que usan los indicadores: nunca nombres, DNI, CUIL,
         contactos ni diagnósticos.
       </p>

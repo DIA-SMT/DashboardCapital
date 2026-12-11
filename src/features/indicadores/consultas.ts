@@ -96,9 +96,9 @@ export async function reubicaciones(q: Consulta, p: Periodo) {
   return { estados, motivos, solicita, flujos };
 }
 
-// --- asistencia --------------------------------------------------------------------------
+// --- auditorías --------------------------------------------------------------------------
 
-export const rangoAsistencia = (q: Consulta) => rango(q, ["select fecha from controles", "select desde from licencias"]);
+export const rangoAuditorias = (q: Consulta) => rango(q, ["select fecha from controles"]);
 
 export async function controles(q: Consulta, p: Periodo) {
   const params = [p.desde, p.hasta];
@@ -130,94 +130,4 @@ export async function controles(q: Consulta, p: Periodo) {
     agrupar(q, enPeriodo, "tipo", params),
   ]);
   return { totales, porMes, porSecretaria, novedades, turnos, tipos };
-}
-
-export async function licencias(q: Consulta, p: Periodo) {
-  const params = [p.desde, p.hasta];
-  const enPeriodo = "licencias where desde between $1 and $2";
-  const DIAS = "coalesce(hasta - desde + 1, dias)";
-  const [totales] = await q<{ licencias: number; dias: number; promedio: number | null }>(
-    `select count(*)::int as licencias, coalesce(sum(${DIAS}), 0)::int as dias, avg(${DIAS})::float8 as promedio from ${enPeriodo}`,
-    params,
-  );
-  const [porMes, tipos, reparticiones, duracion] = await Promise.all([
-    q<PuntoMes>(`select to_char(date_trunc('month', desde), 'YYYY-MM-DD') as mes, 'licencias' as serie, count(*)::int as valor from ${enPeriodo} group by 1`, params),
-    agrupar(q, enPeriodo, "tipo", params),
-    agrupar(q, enPeriodo, "reparticion", params),
-    agrupar(
-      q,
-      enPeriodo,
-      `case when ${DIAS} is null then null when ${DIAS} <= 1 then '1 día' when ${DIAS} <= 3 then '2 a 3' when ${DIAS} <= 7 then '4 a 7'
-            when ${DIAS} <= 30 then '8 a 30' else 'Más de 30' end`,
-      params,
-    ),
-  ]);
-  return { totales, porMes, tipos, reparticiones, duracion };
-}
-
-// --- evaluaciones ------------------------------------------------------------------------
-
-export interface PeriodoEvaluacion {
-  periodo: string;
-  mes: string | null;
-  evaluados: number;
-  total: number;
-  promedio: number | null;
-  recontratados: number;
-  no_recontratados: number;
-}
-
-/** Cada período con sus números, del más viejo al más nuevo. */
-export async function periodosEvaluacion(q: Consulta): Promise<PeriodoEvaluacion[]> {
-  return q<PeriodoEvaluacion>(
-    `select periodo, to_char(min(mes), 'YYYY-MM-DD') as mes, count(*)::int as total,
-            count(*) filter (where coalesce(evaluado, puntaje is not null))::int as evaluados,
-            avg(puntaje)::float8 as promedio,
-            count(*) filter (where recontratado)::int as recontratados,
-            count(*) filter (where recontratado = false)::int as no_recontratados
-     from evaluaciones group by periodo order by min(mes) nulls first, periodo`,
-  );
-}
-
-export async function evaluaciones(q: Consulta, periodo: string) {
-  const params = [periodo];
-  const enPeriodo = "evaluaciones where periodo = $1";
-  const [notas, competencias, porSecretaria, [faltas]] = await Promise.all([
-    agrupar(q, `${enPeriodo} and nota is not null`, "nota", params),
-    q<{ competencia: string; promedio: number; evaluados: number }>(
-      `select c.key as competencia, avg(c.value::numeric)::float8 as promedio, count(*)::int as evaluados
-       from evaluaciones e, jsonb_each_text(e.competencias) c where e.periodo = $1 group by 1 order by 2 desc, 1`,
-      params,
-    ),
-    q<{ secretaria: string; evaluados: number; promedio: number | null; recontratados: number }>(
-      `select coalesce(secretaria, '${SIN_DATO}') as secretaria, count(*) filter (where puntaje is not null)::int as evaluados,
-              avg(puntaje)::float8 as promedio, count(*) filter (where recontratado)::int as recontratados
-       from ${enPeriodo} group by 1 order by 2 desc, 1`,
-      params,
-    ),
-    q<{ con_aviso: number | null; sin_aviso: number | null; tarde: number | null; con_datos: number }>(
-      `select sum(faltas_con_aviso)::int as con_aviso, sum(faltas_sin_aviso)::int as sin_aviso, sum(llegadas_tarde)::int as tarde,
-              count(*) filter (where faltas_con_aviso is not null or faltas_sin_aviso is not null or llegadas_tarde is not null)::int as con_datos
-       from ${enPeriodo}`,
-      params,
-    ),
-  ]);
-  return { notas, competencias, porSecretaria, faltas };
-}
-
-// --- conteos (selección y censo) ---------------------------------------------------------
-
-export async function grupos(q: Consulta, fuente: "seleccion" | "censo"): Promise<string[]> {
-  return (await q<{ grupo: string }>("select distinct grupo from conteos where fuente = $1 order by 1", [fuente])).map((r) => r.grupo);
-}
-
-/** Los conteos de un grupo, por dimensión, de mayor a menor. */
-export async function conteos(q: Consulta, fuente: "seleccion" | "censo", grupo: string): Promise<Map<string, Dato[]>> {
-  const filas = await q<{ dimension: string; etiqueta: string; cantidad: number }>(
-    "select dimension, categoria as etiqueta, cantidad from conteos where fuente = $1 and grupo = $2 order by cantidad desc, categoria",
-    [fuente, grupo],
-  );
-  const mapa = new Map<string, Dato[]>();
-  for (const f of filas) mapa.set(f.dimension, [...(mapa.get(f.dimension) ?? []), { etiqueta: f.etiqueta, cantidad: f.cantidad }]);
-  return mapa;
 }

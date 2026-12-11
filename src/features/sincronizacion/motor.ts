@@ -6,7 +6,7 @@ import type { Ejecutor } from "../../lib/db/esquema.ts";
 import { log } from "../../lib/log.ts";
 import { completarDatosPersonales, interpretarCivitas, type DatosPersonales } from "../../domain/civitas.ts";
 import type { Aviso } from "../../domain/corte.ts";
-import { FUENTES, FuenteIncompatible, interpretarFuente, type Datos, type FuenteId, type Libro } from "../../domain/fuentes.ts";
+import { FUENTES, FUENTES_RETIRADAS, FuenteIncompatible, interpretarFuente, type Datos, type FuenteId, type Libro } from "../../domain/fuentes.ts";
 import { fecha as formatoFecha, hoyIso } from "../../lib/fechas.ts";
 import { guardarCorte } from "../carga/importar.ts";
 
@@ -223,7 +223,9 @@ export async function civitasEnUso(db: Ejecutor): Promise<boolean> {
 /** Sincroniza todas las fuentes configuradas, una por una. */
 export async function sincronizarTodas(db: Ejecutor, lector: Lector, opciones: { origen?: "automatica" | "manual"; forzar?: boolean; hoy?: string } = {}) {
   const orden = (id: FuenteId) => FUENTES.findIndex((f) => f.id === id);
-  const fuentes = (await db.query<{ id: FuenteId }>("select id from fuentes where activa and cardinality(planillas) > 0")).sort((a, b) => orden(a.id) - orden(b.id));
+  const fuentes = (await db.query<{ id: FuenteId }>("select id from fuentes where activa and cardinality(planillas) > 0"))
+    .filter((f) => !FUENTES_RETIRADAS.includes(f.id))
+    .sort((a, b) => orden(a.id) - orden(b.id));
   const resultados: ResultadoSincronizacion[] = [];
   for (const f of fuentes) resultados.push(await sincronizarFuente(db, f.id, lector, opciones));
   return resultados;

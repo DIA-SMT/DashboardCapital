@@ -20,17 +20,16 @@ beforeAll(async () => {
 });
 
 describe("sincronización", () => {
-  it("carga las ocho fuentes de ejemplo", async () => {
+  it("carga las fuentes de ejemplo en uso (D-015)", async () => {
     const r = await cargarFuentesEjemplo(db);
-    expect(r.map((x) => x.estado)).toEqual(Array(8).fill("ok"));
+    expect(r.map((x) => x.fuente)).toEqual(["altas", "bajas", "reubicaciones", "controles"]);
+    expect(r.map((x) => x.estado)).toEqual(Array(4).fill("ok"));
     expect(await contar("movimientos", "tipo = 'alta'")).toBe(403);
     expect(await contar("movimientos", "tipo = 'baja'")).toBe(475);
     expect(await contar("reubicaciones")).toBe(126);
     expect(await contar("controles")).toBe(380);
-    expect(await contar("licencias")).toBe(1850);
-    expect(await contar("evaluaciones")).toBeGreaterThan(4000);
-    expect(await contar("conteos", "fuente = 'censo'")).toBeGreaterThan(0);
-    expect(await contar("sincronizaciones", "estado = 'ok'")).toBe(8);
+    expect(await contar("licencias")).toBe(0);
+    expect(await contar("sincronizaciones", "estado = 'ok'")).toBe(4);
   });
 
   it("si la planilla no cambió, no vuelve a escribir", async () => {
@@ -66,17 +65,17 @@ describe("sincronización", () => {
     const lector: Lector = async () => {
       throw new Error("detalle interno con datos");
     };
-    const r = await sincronizarFuente(db, "censo", lector);
+    const r = await sincronizarFuente(db, "reubicaciones", lector);
     expect(r.estado).toBe("error");
     expect(r.mensaje).not.toMatch(/detalle interno/);
   });
 
   it("una planilla equivocada no borra lo que había", async () => {
     const lector: Lector = async () => ({ titulo: "Otra", hojas: [{ nombre: "Hoja1", filas: [["Nombre"], ["X"]] }] });
-    const r = await sincronizarFuente(db, "licencias", lector);
+    const r = await sincronizarFuente(db, "controles", lector);
     expect(r.estado).toBe("error");
     expect(r.mensaje).toMatch(/Ninguna hoja tiene las columnas/);
-    expect(await contar("licencias")).toBe(1850);
+    expect(await contar("controles")).toBe(380);
   });
 
   it("en producción no lee planillas de ejemplo ni archivos locales", async () => {
@@ -93,7 +92,7 @@ describe("sincronización", () => {
   });
 
   it("una fuente sin planillas o pausada no se lee", async () => {
-    await db.query("update fuentes set activa = false where id = 'censo'");
-    expect((await sincronizarFuente(db, "censo", crearLector({ desarrollo: true }))).estado).toBe("sin-configurar");
+    await db.query("update fuentes set activa = false where id = 'reubicaciones'");
+    expect((await sincronizarFuente(db, "reubicaciones", crearLector({ desarrollo: true }))).estado).toBe("sin-configurar");
   });
 });

@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
-  Award,
   Building2,
   ChartLine,
   ChevronDown,
@@ -16,8 +15,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  NotebookPen,
-  UserRoundPlus,
   UserRoundSearch,
   UserRoundCog,
   UsersRound,
@@ -42,13 +39,10 @@ const NOMINA: Item[] = [
   { href: "/evolucion", texto: "Evolución", icono: ChartLine },
 ];
 
-/** Las secciones que salen de las planillas sincronizadas (D-007), y Datos. */
+/** Las secciones que salen de las planillas sincronizadas (D-007, D-015), y Datos. */
 const OTRAS: Item[] = [
   { href: "/movimientos", texto: "Movimientos", icono: ArrowRightLeft },
-  { href: "/asistencia", texto: "Asistencia", icono: ClipboardCheck },
-  { href: "/evaluaciones", texto: "Evaluaciones", icono: Award },
-  { href: "/seleccion", texto: "Selección", icono: UserRoundPlus },
-  { href: "/censo", texto: "Censo", icono: NotebookPen },
+  { href: "/auditorias", texto: "Auditorías", icono: ClipboardCheck },
   { href: "/datos", texto: "Datos", icono: Database },
 ];
 

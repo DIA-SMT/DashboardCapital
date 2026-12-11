@@ -8,7 +8,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Ejecutor } from "../../lib/db/esquema.ts";
-import { esFuente, FUENTES_PLANILLA, type FuenteId, type Libro } from "../../domain/fuentes.ts";
+import { esFuente, FUENTES_PLANILLA, FUENTES_RETIRADAS, type FuenteId, type Libro } from "../../domain/fuentes.ts";
 import { librosEjemplo } from "../../domain/fuentes-ejemplo.ts";
 import { hoyIso } from "../../lib/fechas.ts";
 import { leerLibro } from "../carga/excel.ts";
@@ -63,6 +63,7 @@ export function crearLector({ desarrollo, raiz = process.cwd() }: { desarrollo: 
 
 /** Solo en desarrollo: apunta cada fuente a sus planillas de ejemplo y las sincroniza. */
 export async function cargarFuentesEjemplo(db: Ejecutor, raiz = process.cwd()) {
-  for (const f of FUENTES_PLANILLA) await db.query("update fuentes set planillas = $2, activa = true, huella = null where id = $1", [f.id, referenciasEjemplo(f.id)]);
+  // Solo las fuentes en uso (D-015).
+  for (const f of FUENTES_PLANILLA.filter((x) => !FUENTES_RETIRADAS.includes(x.id))) await db.query("update fuentes set planillas = $2, activa = true, huella = null where id = $1", [f.id, referenciasEjemplo(f.id)]);
   return sincronizarTodas(db, crearLector({ desarrollo: true, raiz }));
 }

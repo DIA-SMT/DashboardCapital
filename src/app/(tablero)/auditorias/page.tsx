@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { CalendarDays, ClipboardCheck, Stethoscope, UserX } from "lucide-react";
-import { colorSerie, Columnas, Lineas, Ranking, Tabla } from "@/components/graficos";
+import { ClipboardCheck, UserX } from "lucide-react";
+import { colorSerie, Lineas, Ranking, Tabla } from "@/components/graficos";
 import { CONTENEDOR, EncabezadoPagina, Indicador, Panel, TituloSeccion } from "@/components/ui";
 import { nombrePropio } from "@/domain/nombres";
 import { Procedencia, SinFuente } from "@/features/indicadores/components/fuente";
 import { FiltrosPagina } from "@/features/indicadores/components/selector";
-import { controles, lecturas, licencias, rangoAsistencia } from "@/features/indicadores/consultas";
+import { controles, lecturas, rangoAuditorias } from "@/features/indicadores/consultas";
 import { mesesDe, opcionesDePeriodo, resolverPeriodo } from "@/features/indicadores/periodo";
 import type { Parametros } from "@/features/tablero/filtros";
 import { conBase } from "@/lib/db";
@@ -13,24 +13,24 @@ import { mesLargo } from "@/lib/fechas";
 import { decimal, numero, porcentaje, SIN_DATO } from "@/lib/formato";
 import { exigirUsuario } from "@/lib/auth/sesion";
 
-export const metadata: Metadata = { title: "Asistencia" };
+export const metadata: Metadata = { title: "Auditorías" };
 
-const DURACIONES = ["1 día", "2 a 3", "4 a 7", "8 a 30", "Más de 30"];
 const conPorcentaje = (n: number) => `${decimal(n)} %`;
 
-export default async function PaginaAsistencia({ searchParams }: { searchParams: Promise<Parametros> }) {
+/** Auditorías laborales de presentismo (D-015). */
+export default async function PaginaAuditorias({ searchParams }: { searchParams: Promise<Parametros> }) {
   await exigirUsuario();
   const p = await searchParams;
   const datos = await conBase(async (q) => {
-    const fuentes = await lecturas(q, ["controles", "licencias"]);
-    const rango = await rangoAsistencia(q);
+    const fuentes = await lecturas(q, ["controles"]);
+    const rango = await rangoAuditorias(q);
     if (!rango) return null;
     const periodo = resolverPeriodo(p.anio, rango.anios, rango.ultimo);
-    const [c, l] = await Promise.all([controles(q, periodo), licencias(q, periodo)]);
-    return { fuentes, rango, periodo, c, l };
+    const c = await controles(q, periodo);
+    return { fuentes, rango, periodo, c };
   });
-  if (!datos) return <SinFuente antetitulo="Asistencia" titulo="Controles de personal y licencias" fuentes={["controles", "licencias"]} />;
-  const { fuentes, rango, periodo, c, l } = datos;
+  if (!datos) return <SinFuente antetitulo="Auditorías" titulo="Auditorías laborales" fuentes={["controles"]} />;
+  const { fuentes, rango, periodo, c } = datos;
   const nombre = (s: string) => (s === SIN_DATO ? "Sin dato" : nombrePropio(s));
   const ausentismo = porcentaje(c.totales.ausentes, c.totales.auditados);
   const porMes = new Map(c.porMes.map((x) => [x.mes, x]));
@@ -42,11 +42,11 @@ export default async function PaginaAsistencia({ searchParams }: { searchParams:
     <div className={`${CONTENEDOR} space-y-6 pt-8`}>
       <div className="space-y-5">
         <EncabezadoPagina
-          antetitulo="Asistencia"
-          titulo="Controles de personal y licencias"
+          antetitulo="Auditorías"
+          titulo="Auditorías laborales"
           descripcion={
             <>
-              Auditorías de presentismo del Departamento de Auditoría Laboral y partes de Medicina Laboral, en {periodo.etiqueta}.
+              Controles de presentismo del Departamento de Auditoría Laboral, en {periodo.etiqueta}.
               <Procedencia fuentes={fuentes} />
             </>
           }
@@ -54,17 +54,9 @@ export default async function PaginaAsistencia({ searchParams }: { searchParams:
         <FiltrosPagina etiqueta="Período" campos={[{ nombre: "anio", etiqueta: "Período", valor: periodo.valor, opciones: opcionesDePeriodo(rango.anios, rango.ultimo) }]} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Indicador titulo="Controles realizados" valor={numero(c.totales.controles)} icono={ClipboardCheck} detalle={`${numero(c.totales.auditados)} agentes auditados`} />
         <Indicador titulo="Ausentismo en los controles" valor={conPorcentaje(ausentismo)} icono={UserX} tono="advertencia" detalle={`${numero(c.totales.ausentes)} ausentes`} />
-        <Indicador titulo="Licencias médicas" valor={numero(l.totales.licencias)} icono={Stethoscope} tono="neutro" detalle="Que empezaron en el período" />
-        <Indicador
-          titulo="Días de licencia"
-          valor={numero(l.totales.dias)}
-          icono={CalendarDays}
-          tono="neutro"
-          detalle={l.totales.promedio === null ? "Sin datos" : `${decimal(l.totales.promedio)} días por licencia en promedio`}
-        />
       </div>
 
       <section aria-labelledby="titulo-controles" className="space-y-4">
@@ -92,28 +84,6 @@ export default async function PaginaAsistencia({ searchParams }: { searchParams:
         </div>
       </section>
 
-      <section aria-labelledby="titulo-licencias" className="space-y-4">
-        <TituloSeccion id="titulo-licencias">Licencias médicas</TituloSeccion>
-        <Panel titulo="Licencias por mes" detalle="Según el primer día de la licencia. Los meses sin partes en las planillas no se muestran.">
-          <Lineas titulo="Licencias por mes" etiquetaFecha={mesLargo} series={[{ nombre: "Licencias", color: colorSerie(4), puntos: l.porMes.map((x) => ({ fecha: x.mes, cantidad: x.valor })) }]} />
-        </Panel>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Panel titulo="Tipo de licencia" detalle={`${numero(l.totales.licencias)} licencias`}>
-            <Ranking datos={l.tipos} total={l.totales.licencias} nombre={nombre} color={colorSerie(4)} unidad="licencias" />
-          </Panel>
-          <Panel titulo="Duración" detalle="Días corridos de cada licencia">
-            <Columnas
-              datos={DURACIONES.map((etiqueta) => ({ etiqueta, cantidad: l.duracion.find((d) => d.etiqueta === etiqueta)?.cantidad ?? 0 }))}
-              total={l.totales.licencias}
-              color={colorSerie(4)}
-              etiquetaEje="Días"
-            />
-          </Panel>
-        </div>
-        <Panel titulo="Licencias por repartición" detalle="Las reparticiones con más partes">
-          <Ranking datos={l.reparticiones} total={l.totales.licencias} nombre={nombre} color={colorSerie(4)} unidad="licencias" />
-        </Panel>
-      </section>
     </div>
   );
 }

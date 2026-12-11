@@ -1,6 +1,6 @@
 import "server-only";
 import type { Aviso } from "@/domain/corte";
-import { FUENTES, type FuenteId } from "@/domain/fuentes";
+import { FUENTES_EN_USO, type FuenteId } from "@/domain/fuentes";
 import type { Consulta } from "@/lib/db";
 
 export interface EstadoFuente {
@@ -19,7 +19,7 @@ export interface EstadoFuente {
   desdeCivitas?: boolean;
 }
 
-/** Las fuentes en el orden de FUENTES, con su configuración y el resultado de la última sincronización. */
+/** Las fuentes en uso (D-015), en el orden de FUENTES, con su configuración y el resultado de la última sincronización. */
 export async function estadoFuentes(q: Consulta): Promise<EstadoFuente[]> {
   const filas = await q<Omit<EstadoFuente, "nombre" | "planilla" | "descripcion">>(
     "select id, planillas, activa, sincronizada_at, estado, mensaje, filas, avisos from fuentes",
@@ -36,7 +36,7 @@ export async function estadoFuentes(q: Consulta): Promise<EstadoFuente[]> {
         ]),
       )
     : null;
-  const lista: EstadoFuente[] = FUENTES.map((f) => ({
+  const lista: EstadoFuente[] = FUENTES_EN_USO.map((f) => ({
     planillas: [],
     activa: true,
     sincronizada_at: null,
