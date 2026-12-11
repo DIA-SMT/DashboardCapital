@@ -33,21 +33,21 @@ export function Aviso({ tipo = "info", titulo, children, accion }: { tipo?: Tipo
 export function EncabezadoPagina({ antetitulo, titulo, descripcion, acciones }: { antetitulo?: string; titulo: ReactNode; descripcion?: ReactNode; acciones?: ReactNode }) {
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-2">
-        {antetitulo ? <p className="antetitulo text-primario">{antetitulo}</p> : null}
-        <h1 className="text-[1.75rem] leading-tight font-bold text-institucional sm:text-[2rem]">{titulo}</h1>
-        {descripcion ? <div className="max-w-3xl text-[15px] text-texto-secundario">{descripcion}</div> : null}
+      <div className="min-w-0 space-y-1.5">
+        {/* El antetítulo queda para lectores de pantalla: la barra ya dice en qué sección estás. */}
+        {antetitulo ? <p className="sr-only">{antetitulo}</p> : null}
+        <h1 className="text-[1.75rem] leading-tight font-extrabold text-institucional sm:text-[2rem]">{titulo}</h1>
+        {descripcion ? <div className="max-w-3xl text-[14.5px] text-texto-secundario">{descripcion}</div> : null}
       </div>
       {acciones ? <div className="flex shrink-0 flex-wrap gap-2">{acciones}</div> : null}
     </header>
   );
 }
 
-/** Título de sección con la hoja amarilla delante. */
+/** Título de sección, simple. */
 export function TituloSeccion({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
   return (
-    <h2 id={id} className={`flex items-center gap-2.5 text-[1.375rem] font-bold text-institucional ${className}`}>
-      <span aria-hidden="true" className="hoja" />
+    <h2 id={id} className={`text-[1.25rem] font-bold text-institucional ${className}`}>
       {children}
     </h2>
   );
@@ -60,10 +60,10 @@ export function Tarjeta({ children, className = "" }: { children: ReactNode; cla
 /** Tarjeta con título y bajada para un gráfico o una tabla. */
 export function Panel({ titulo, detalle, children, className = "", acciones }: { titulo: string; detalle?: ReactNode; children: ReactNode; className?: string; acciones?: ReactNode }) {
   return (
-    <Tarjeta className={`flex min-w-0 flex-col p-4 sm:p-5 ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <Tarjeta className={`flex min-w-0 flex-col p-5 sm:p-6 ${className}`}>
+      <div className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[1.0625rem] font-bold text-institucional">{titulo}</h3>
+          <h3 className="text-[1rem] font-bold text-institucional">{titulo}</h3>
           {detalle ? <p className="mt-0.5 text-[13px] text-texto-secundario">{detalle}</p> : null}
         </div>
         {acciones}
@@ -87,24 +87,23 @@ export function EstadoVacio({ icono: Icono, titulo, ayuda, accion }: { icono: Lu
 }
 
 type TonoIndicador = "neutro" | "exito" | "advertencia" | "error" | "info";
+/** El ícono y el número llevan el color del tono; la etiqueta y el detalle, el de texto. */
 const COLOR_TONO: Record<TonoIndicador, string> = {
+  neutro: "text-institucional",
+  exito: "text-exito-solido oscuro:text-exito",
+  advertencia: "text-advertencia",
+  error: "text-error",
+  info: "text-primario",
+};
+const FONDO_TONO: Record<TonoIndicador, string> = {
   neutro: "bg-neutro-fondo text-texto-secundario",
-  exito: "bg-exito-fondo text-exito-solido",
+  exito: "bg-exito-fondo text-exito-solido oscuro:text-exito",
   advertencia: "bg-advertencia-fondo text-advertencia",
   error: "bg-error-fondo text-error",
   info: "bg-superficie-azul text-primario",
 };
 
-/** En el tema oscuro, el número toma el color de su ícono (salvo el neutro). */
-const VALOR_TONO: Record<TonoIndicador, string> = {
-  neutro: "",
-  exito: "oscuro:text-exito",
-  advertencia: "oscuro:text-advertencia",
-  error: "oscuro:text-error",
-  info: "oscuro:text-primario",
-};
-
-/** Indicador numérico: ícono en recuadro de color, etiqueta, valor y una línea de detalle. */
+/** Indicador numérico: ícono arriba, el número grande de color, la etiqueta y una línea de detalle. */
 export function Indicador({
   titulo,
   valor,
@@ -122,17 +121,18 @@ export function Indicador({
 }) {
   const contenido = (
     <>
-      <span className={`grid size-[46px] shrink-0 place-items-center rounded-[14px] max-sm:size-10 ${COLOR_TONO[tono]}`}>
-        <Icono aria-hidden="true" className="size-[21px]" />
+      <span className={`grid size-10 place-items-center rounded-xl ${FONDO_TONO[tono]}`}>
+        <Icono aria-hidden="true" className="size-5" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] text-texto-secundario">{titulo}</span>
-        <strong className={`block font-display text-[24px] leading-tight font-bold text-institucional tabular-nums sm:text-[28px] ${VALOR_TONO[tono]}`}>{valor}</strong>
-        {detalle ? <span className="block text-xs leading-snug text-texto-secundario">{detalle}</span> : null}
+      {/* El número va antes en pantalla y después de la etiqueta para quien lee con lector de pantalla. */}
+      <span className="mt-4 flex min-w-0 flex-col-reverse">
+        <span className="mt-1.5 block text-[13px] font-medium text-texto-secundario sm:text-[13.5px]">{titulo}</span>
+        <strong className={`block font-display text-[25px] leading-none font-extrabold tabular-nums sm:text-[34px] ${COLOR_TONO[tono]}`}>{valor}</strong>
       </span>
+      {detalle ? <span className="mt-1 block text-xs leading-snug text-texto-secundario">{detalle}</span> : null}
     </>
   );
-  const clase = "flex items-center gap-3 rounded-tarjeta border border-borde bg-superficie p-3.5 shadow-tarjeta sm:p-[18px]";
+  const clase = "flex min-w-0 flex-col rounded-tarjeta border border-borde bg-superficie p-4 shadow-tarjeta sm:p-6";
   return href ? (
     <Link href={href} className={`${clase} transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-azul-hover hover:shadow-elevada`}>
       {contenido}

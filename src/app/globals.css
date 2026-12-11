@@ -83,7 +83,7 @@
 
   /* Forma */
   --radius-control: 0.75rem;
-  --radius-tarjeta: 1.125rem;
+  --radius-tarjeta: 0.875rem;
   --radius-panel: 1.375rem;
   --shadow-tarjeta: 0 2px 12px rgb(9 35 76 / 0.04);
   --shadow-elevada: 0 6px 24px rgb(9 35 76 / 0.08);

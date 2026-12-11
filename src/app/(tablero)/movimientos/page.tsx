@@ -51,7 +51,7 @@ export default async function PaginaMovimientos({ searchParams }: { searchParams
         <FiltrosPagina etiqueta="Período" campos={[{ nombre: "anio", etiqueta: "Período", valor: periodo.valor, opciones: opcionesDePeriodo(rango.anios, rango.ultimo) }]} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Indicador titulo="Altas" valor={numero(altas)} icono={UserPlus} detalle="Ingresos en el período" />
         <Indicador titulo="Bajas" valor={numero(bajas)} icono={UserMinus} tono="advertencia" detalle="Egresos en el período" />
         <Indicador titulo="Saldo" valor={conSigno(altas - bajas)} icono={Scale} tono="neutro" detalle="Altas menos bajas" />

@@ -4,6 +4,23 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-019 · Indicadores, tarjetas y gráficos con el estilo del tablero de Migues
+
+**Fecha:** 2026-12-11 · **Pidió:** DIA
+
+**Contexto.** Se pidió que el tablero se parezca al tablero de Migues de la DIA, más allá del color (D-018).
+
+**Decisión.**
+- Indicadores: ícono arriba, el número grande y la etiqueta abajo. El número lleva el color de su tono solo si significa algo (altas, bajas, ausentismo); si no, va en el color de los títulos. Dos por fila en el celular.
+- Encabezados con título y bajada, sin el antetítulo visible (queda para lectores de pantalla) ni la hoja amarilla en los títulos de sección. La hoja sigue en el ingreso y en los PDF.
+- Tarjetas menos redondeadas (14 px) y con más aire.
+- Gráficos: líneas suavizadas sin pasarse de los valores (curva monótona), con área debajo cuando hay una sola serie y un punto por valor; columnas más anchas con grilla tenue; dona más gruesa con leyenda de rectángulos. Siguen las reglas de D-005: valores escritos o tabla, colores en orden fijo.
+- Íconos del tablero (lucide), no emojis.
+
+**Consecuencias.** Cambia en parte el lenguaje visual de D-002 (DimTest / Applaza) dentro del tablero; la marca de la ciudad, los colores y el ingreso no cambian.
+
+---
+
 ## D-018 · Tema oscuro como opción
 
 **Fecha:** 2026-12-11 · **Pidió:** DIA

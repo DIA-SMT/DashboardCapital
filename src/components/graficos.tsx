@@ -103,7 +103,7 @@ export interface Porcion extends Dato {
 }
 
 export function Dona({ datos, total, centro, detalleCentro }: { datos: Porcion[]; total: number; centro?: string; detalleCentro?: string }) {
-  const r = 52;
+  const r = 47;
   const c = 2 * Math.PI * r;
   // 2 px de superficie entre porciones (si hay más de una).
   const hueco = datos.filter((d) => d.cantidad > 0).length > 1 ? 2 : 0;
@@ -113,8 +113,8 @@ export function Dona({ datos, total, centro, detalleCentro }: { datos: Porcion[]
     // La leyenda va al costado solo si la tarjeta es ancha (consulta de contenedor, no de pantalla).
     <div className="@container">
     <div className="flex flex-col items-center gap-5 @md:flex-row @md:items-center">
-      <svg viewBox="0 0 140 140" className="size-40 shrink-0" role="img" aria-label={datos.map((d) => `${d.etiqueta}: ${numero(d.cantidad)}`).join(", ")}>
-        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-neutro-fondo)" strokeWidth="18" />
+      <svg viewBox="0 0 140 140" className="size-44 shrink-0" role="img" aria-label={datos.map((d) => `${d.etiqueta}: ${numero(d.cantidad)}`).join(", ")}>
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-neutro-fondo)" strokeWidth="28" />
         {datos.map((d, i) => {
           const largo = total > 0 ? (d.cantidad / total) * c : 0;
           const tramo = (
@@ -125,7 +125,7 @@ export function Dona({ datos, total, centro, detalleCentro }: { datos: Porcion[]
               r={r}
               fill="none"
               stroke={d.color}
-              strokeWidth="18"
+              strokeWidth="28"
               strokeDasharray={`${Math.max(largo - hueco, 0)} ${c}`}
               strokeDashoffset={-inicios[i]}
               transform="rotate(-90 70 70)"
@@ -157,7 +157,7 @@ export function Leyenda({ items, vertical = false }: { items: { color: string; e
     <ul className={vertical ? "w-full min-w-0 space-y-2" : "flex flex-wrap gap-x-4 gap-y-1.5"}>
       {items.map((i) => (
         <li key={i.etiqueta} className="flex min-w-0 items-center gap-2 text-[13px] text-texto">
-          <span aria-hidden="true" className={i.linea ? "h-[3px] w-4 shrink-0 rounded-full" : "size-2.5 shrink-0 rounded-full"} style={{ background: i.color }} />
+          <span aria-hidden="true" className={i.linea ? "h-[3px] w-5 shrink-0 rounded-full" : "h-2.5 w-6 shrink-0 rounded-[3px]"} style={{ background: i.color }} />
           <span className="min-w-0 flex-1 truncate">{i.etiqueta}</span>
           {i.valor ? <span className="shrink-0 text-texto-secundario tabular-nums">{i.valor}</span> : null}
         </li>
@@ -175,11 +175,17 @@ export function Columnas({ datos, total, color = colorSerie(1), etiquetaEje }: {
   const max = Math.max(...datos.map((d) => d.cantidad), 1);
   return (
     <figure>
-      <div className="flex h-48 items-end gap-1.5 border-b border-grilla sm:gap-2.5">
+      <div className="relative flex h-52 items-end gap-2 border-b border-grilla sm:gap-3">
+        {/* Grilla tenue detrás de las columnas. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k} className="border-t border-grilla" />
+          ))}
+        </div>
         {datos.map((d) => (
-          <div key={d.etiqueta} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${d.etiqueta}: ${numero(d.cantidad)} (${pct(d.cantidad, total)})`}>
+          <div key={d.etiqueta} className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${d.etiqueta}: ${numero(d.cantidad)} (${pct(d.cantidad, total)})`}>
             <span className="text-[11.5px] font-semibold text-institucional tabular-nums">{numero(d.cantidad)}</span>
-            <span className="w-full max-w-6 rounded-t-[4px]" style={{ height: `${(d.cantidad / max) * 82}%`, background: color }} />
+            <span className="w-full max-w-12 rounded-t-[6px] transition-opacity hover:opacity-85" style={{ height: `${(d.cantidad / max) * 80}%`, background: color }} />
           </div>
         ))}
       </div>
@@ -254,6 +260,43 @@ function marcasEje(max: number, enteros: boolean): number[] {
   return marcas;
 }
 
+/**
+ * Curva suave que pasa por todos los puntos sin pasarse de largo (monótona, Fritsch-Carlson):
+ * entre dos valores iguales queda plana y nunca inventa un pico que no está en los datos.
+ */
+export function curva(p: readonly (readonly [number, number])[]): string {
+  if (p.length === 0) return "";
+  if (p.length < 3) return p.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join(" ");
+  const n = p.length;
+  const dx = p.slice(1).map((q, i) => q[0] - p[i][0]);
+  const m = p.slice(1).map((q, i) => (dx[i] === 0 ? 0 : (q[1] - p[i][1]) / dx[i]));
+  const t = p.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const h = a * a + b * b;
+    if (h > 9) {
+      const k = 3 / Math.sqrt(h);
+      t[i] = k * a * m[i];
+      t[i + 1] = k * b * m[i];
+    }
+  }
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${p[i][0] + h},${p[i][1] + t[i] * h} ${p[i + 1][0] - h},${p[i + 1][1] - t[i + 1] * h} ${p[i + 1][0]},${p[i + 1][1]}`;
+  }
+  return d;
+}
+
+/** Un id de SVG a partir de un texto (para el degradé de cada gráfico). */
+const idDe = (texto: string) => texto.normalize("NFD").replace(/[^\w]+/g, "-").toLowerCase();
+
 const compacto = (n: number) => (n >= 10_000 ? `${numero(Math.round(n / 1000))} mil` : numero(n));
 
 export function Lineas({
@@ -319,19 +362,31 @@ export function Lineas({
             {mesAnio(f)}
           </text>
         ))}
-        {series.map((s) => {
+        {series.map((s, n) => {
           const pts = [...s.puntos].sort((a, b) => a.fecha.localeCompare(b.fecha));
           const ultimo = pts[pts.length - 1];
+          const xy = pts.map((p) => [x(p.fecha), y(p.cantidad)] as const);
+          const linea = curva(xy);
+          // Con una sola serie, el área debajo de la línea (con varias se taparían).
+          const idArea = `area-${idDe(titulo)}-${n}`;
           return (
             <g key={s.nombre}>
-              <polyline
-                points={pts.map((p) => `${x(p.fecha)},${y(p.cantidad)}`).join(" ")}
-                fill="none"
-                stroke={s.color}
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
+              {series.length === 1 && xy.length > 1 ? (
+                <>
+                  <defs>
+                    <linearGradient id={idArea} x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor={s.color} stopOpacity="0.28" />
+                      <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={`${linea} L${xy[xy.length - 1][0]},${y(piso)} L${xy[0][0]},${y(piso)} Z`} fill={`url(#${idArea})`} />
+                </>
+              ) : null}
+              <path d={linea} fill="none" stroke={s.color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+              {/* Un punto en cada valor si no son demasiados; el último, más grande. */}
+              {pts.length <= 40
+                ? pts.slice(0, -1).map((p) => <circle key={p.fecha} cx={x(p.fecha)} cy={y(p.cantidad)} r="3" fill={s.color} stroke="var(--color-superficie)" strokeWidth="1.5" />)
+                : null}
               {ultimo ? <circle cx={x(ultimo.fecha)} cy={y(ultimo.cantidad)} r="4.5" fill={s.color} stroke="var(--color-superficie)" strokeWidth="2" /> : null}
               {/* Zonas de hover más grandes que la marca, con el valor de cada punto. */}
               {pts.map((p) => (

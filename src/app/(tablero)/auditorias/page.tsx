@@ -54,7 +54,7 @@ export default async function PaginaAuditorias({ searchParams }: { searchParams:
         <FiltrosPagina etiqueta="Período" campos={[{ nombre: "anio", etiqueta: "Período", valor: periodo.valor, opciones: opcionesDePeriodo(rango.anios, rango.ultimo) }]} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <Indicador titulo="Controles realizados" valor={numero(c.totales.controles)} icono={ClipboardCheck} detalle={`${numero(c.totales.auditados)} agentes auditados`} />
         <Indicador titulo="Ausentismo en los controles" valor={conPorcentaje(ausentismo)} icono={UserX} tono="advertencia" detalle={`${numero(c.totales.ausentes)} ausentes`} />
       </div>

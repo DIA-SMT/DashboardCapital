@@ -43,7 +43,7 @@ export default async function PaginaResumen({ searchParams }: { searchParams: Pr
     <div className={`${CONTENEDOR} space-y-6 pt-8`}>
       <CabeceraTablero antetitulo="Dirección de Capital Humano" titulo="Resumen de la dotación" filtro={filtro} cortes={cortes} opciones={opciones} />
 
-      <section aria-label="Indicadores principales" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Indicadores principales" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Indicador
           titulo="Agentes en la dotación"
           valor={numero(res.total)}
