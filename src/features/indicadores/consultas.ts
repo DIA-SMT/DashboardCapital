@@ -46,9 +46,10 @@ export interface PuntoMes {
 
 export const rangoMovimientos = (q: Consulta) => rango(q, ["select fecha from movimientos"]);
 
-export async function movimientos(q: Consulta, p: Periodo) {
-  const params = [p.desde, p.hasta];
-  const enPeriodo = "movimientos where fecha between $1 and $2";
+/** Altas y bajas del período; con secretaría, solo las de esa secretaría (lo usa Migue). */
+export async function movimientos(q: Consulta, p: Periodo, secretaria: string | null = null) {
+  const params = [p.desde, p.hasta, secretaria];
+  const enPeriodo = "movimientos where fecha between $1 and $2 and ($3::text is null or secretaria = $3)";
   const [totales] = await q<{ altas: number; bajas: number }>(
     `select count(*) filter (where tipo = 'alta')::int as altas, count(*) filter (where tipo = 'baja')::int as bajas from ${enPeriodo}`,
     params,
@@ -82,9 +83,10 @@ export async function movimientos(q: Consulta, p: Periodo) {
 
 export const rangoAuditorias = (q: Consulta) => rango(q, ["select fecha from controles"]);
 
-export async function controles(q: Consulta, p: Periodo) {
-  const params = [p.desde, p.hasta];
-  const enPeriodo = "controles where fecha between $1 and $2";
+/** Controles del período; con secretaría, solo los de esa secretaría (lo usa Migue). */
+export async function controles(q: Consulta, p: Periodo, secretaria: string | null = null) {
+  const params = [p.desde, p.hasta, secretaria];
+  const enPeriodo = "controles where fecha between $1 and $2 and ($3::text is null or secretaria = $3)";
   const [totales] = await q<{ controles: number; auditados: number; ausentes: number; fin_de_semana: number }>(
     `select count(*)::int as controles, coalesce(sum(auditados), 0)::int as auditados, coalesce(sum(ausentes), 0)::int as ausentes,
             count(*) filter (where fin_de_semana)::int as fin_de_semana
@@ -105,7 +107,7 @@ export async function controles(q: Consulta, p: Periodo) {
     q<Dato>(
       `select n.key as etiqueta, sum(n.value::int)::int as cantidad
        from controles c, jsonb_each_text(c.novedades) n
-       where c.fecha between $1 and $2 group by 1 order by 2 desc, 1`,
+       where c.fecha between $1 and $2 and ($3::text is null or c.secretaria = $3) group by 1 order by 2 desc, 1`,
       params,
     ),
     agrupar(q, enPeriodo, "turno", params),

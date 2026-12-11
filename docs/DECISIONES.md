@@ -4,6 +4,29 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-017 · Migue: el asistente con IA, con informes en PDF
+
+**Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano (por la DIA)
+
+**Contexto.** Se pidió sumar a Migue, el asistente de los sistemas de la DIA, para consultar el tablero y redactar informes generales o específicos que se puedan descargar en PDF. El estándar DIA 05 dice cómo es todo Migue y que se copia el de CementerIA.
+
+**Decisión.**
+- **El chat** es el de CementerIA (estándar DIA 05), con una sola piel: la burbuja abajo a la derecha en todas las páginas del tablero. Primero ofrece las preguntas de la pantalla a la vista, con la respuesta escrita en `src/features/migue/ayuda.ts` (no gastan modelo). Las preguntas libres van a `POST /api/migue/interno`, con sesión y del mismo sitio.
+- **Herramientas de solo lectura y solo cifras agregadas**: catálogo, nómina, evolución, altas y bajas, auditorías y la guía. Llaman a las mismas consultas que las páginas, y lo que sale pasa por una lista cerrada de campos. Nunca sale un legajo ni un dato de un agente (D-004). Lo que viaja al proveedor son totales y conteos por convenio, secretaría, sexo, edad, antigüedad, motivo y mes.
+- **Informes** en una sección nueva, `/informes`: tema (general, nómina, altas y bajas o auditorías), período, secretaría y qué destacar. Las cifras se reúnen con las mismas herramientas; Migue redacta el texto con ellas dentro de `<datos>`. Las tablas del informe salen de las cifras, no del texto del modelo. Se guardan en la tabla `informes` y se descargan en PDF con `@react-pdf/renderer`, como los informes de DimTest.
+- **Modelo**: OpenRouter con `openai/gpt-4o-mini` (`OPENROUTER_MODEL`), `data_collection: deny`, temperatura 0,2. Chat: 12 s y 700 tokens. Informe: 60 s y 1.800 tokens, porque redacta más y lo espera un formulario.
+- **Sin modelo** (sin clave, falla o se pasó el tope), Migue contesta con las cifras armadas en palabras o con la guía, y el informe sale con un texto corto y las mismas tablas.
+- **Tope** de 20 consultas por persona y 300 en total por hora (un informe cuenta como una). **Registro** en `consultas_migue`: solo inserción, 90 días, sin el texto de lo rechazado. Se purga con la sincronización de cada hora.
+- El código va en `src/features/migue/` y `src/features/informes/` y no en `src/lib/migue/` como en CementerIA: en este proyecto `lib` no puede importar `features`, y las herramientas usan las consultas del tablero.
+- El reporte al tablero de Migues de organizacionDIA queda escrito y apagado hasta que se dé de alta el slug y se cargue `MIGUE_API_KEY`.
+
+**Consecuencias.**
+- La clave de OpenRouter vive solo en el entorno de la VPS. Si se cambia, se cambia `OPENROUTER_API_KEY` y se recarga la app.
+- Un texto de Migue puede equivocarse al redactar: la página y el PDF lo dicen, y las tablas tienen las cifras tal cual.
+- Si se agrega una herramienta, se suma también al `CHECK` de `consultas_migue` (lo controla un test).
+
+---
+
 ## D-016 · También se saca Reubicaciones
 
 **Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano

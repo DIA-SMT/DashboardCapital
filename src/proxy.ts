@@ -12,6 +12,10 @@ export async function proxy(pedido: NextRequest) {
   const token = pedido.cookies.get(COOKIE_SESION)?.value;
   const datos = await verificarSesion(token);
   if (!datos) {
+    // Lo que pide el chat de Migue espera JSON: sin sesión, 401 (el chat ofrece volver a ingresar).
+    if (pedido.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Sin sesión" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
     const url = pedido.nextUrl.clone();
     const destino = pedido.nextUrl.pathname + pedido.nextUrl.search;
     url.pathname = "/ingresar";

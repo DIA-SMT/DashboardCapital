@@ -23,6 +23,8 @@ async function sincronizar(request: Request) {
     const cuenta = (estado: string) => resultados.filter((r) => r.estado === estado).length;
     const datos = { fuentes: resultados.length, actualizadas: cuenta("ok"), sin_cambios: cuenta("sin-cambios"), errores: cuenta("error") };
     log("cron.sincronizar", datos);
+    // De paso, la retención de Migue (D-017): consultas de más de 90 días y topes de más de un día.
+    await db.query("select purgar_migue()").catch((error: unknown) => log("cron.purgar_migue_fallo", { error: resumenError(error) }));
     // Un error en alguna fuente responde 500 para que se vea en el panel de la tarea programada.
     return Response.json({ ok: datos.errores === 0, ...datos }, { status: datos.errores ? 500 : 200, headers: sinCache });
   } catch (error) {

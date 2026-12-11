@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { PieInstitucional } from "@/components/ui";
+import { MigueTablero } from "@/features/migue/components/migue-tablero";
 import { exigirUsuario } from "@/lib/auth/sesion";
 import { Navegacion } from "./navegacion";
 
@@ -13,10 +14,12 @@ export default async function LayoutTablero({ children }: { children: React.Reac
       <Suspense fallback={<div className="h-[73px] border-b border-borde bg-superficie" />}>
         <Navegacion nombre={usuario.nombre} administra={usuario.administra} />
       </Suspense>
-      <main id="contenido" className="flex-1 pb-12">
+      {/* Abajo queda lugar para la burbuja de Migue, que flota en la esquina. */}
+      <main id="contenido" className="flex-1 pb-24">
         {children}
       </main>
       <PieInstitucional />
+      <MigueTablero administra={usuario.administra} />
     </div>
   );
 }

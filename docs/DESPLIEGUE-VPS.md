@@ -96,6 +96,17 @@ sudo -u tablerocapital -H npm run usuarios -- listar
 
 Restablecer o desactivar cierra las sesiones abiertas de esa cuenta. Después de 5 intentos fallidos, la cuenta queda bloqueada 15 minutos.
 
+## Migue
+
+Migue (D-017) necesita la clave de OpenRouter en `/srv/tablero-capital/compartido/.env`. Sin ella anda igual, pero sin el modelo. Para cargarla o cambiarla, editá el archivo y recargá la app (la clave no se escribe en la terminal ni en el chat):
+
+```bash
+sudoedit /srv/tablero-capital/compartido/.env      # OPENROUTER_API_KEY=... y APP_URL=https://capital.195-35-42-168.sslip.io
+sudo -u tablerocapital -H env PM2_HOME=/srv/tablero-capital/.pm2 pm2 reload tablero-capital --update-env
+```
+
+El registro de consultas queda en la tabla `consultas_migue` (90 días) y los informes en `informes`.
+
 ## Verificar
 
 - `curl -sI https://capital.195-35-42-168.sslip.io/` da **307** a `/ingresar`, y `/ingresar` da 200.

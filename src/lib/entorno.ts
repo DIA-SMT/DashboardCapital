@@ -33,6 +33,16 @@ const esquema = z.object({
   CIVITAS_CERTIFICADO: z.string().min(1).optional(),
   CIVITAS_NOMBRE_CERTIFICADO: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(MINIMO_CRON_SECRET, `CRON_SECRET tiene que tener al menos ${MINIMO_CRON_SECRET} caracteres`).optional(),
+  // Migue, el asistente con IA (D-017, estándar DIA 05). Sin clave, contesta con la guía y las cifras, sin modelo.
+  OPENROUTER_API_KEY: z.string().min(8, "OPENROUTER_API_KEY no parece una clave de OpenRouter").optional(),
+  OPENROUTER_MODEL: z.string().regex(/^[\w.-]+\/[\w.:-]+$/,"OPENROUTER_MODEL tiene que ser <proveedor>/<modelo>").default("openai/gpt-4o-mini"),
+  OPENROUTER_URL: z.string().url("OPENROUTER_URL tiene que ser una URL").default("https://openrouter.ai/api/v1/chat/completions"),
+  APP_URL: z.string().url("APP_URL tiene que ser la URL del tablero").optional(),
+  MIGUE_TOPE_PERSONA: z.coerce.number().int().min(1).max(1000).default(20),
+  MIGUE_TOPE_GLOBAL: z.coerce.number().int().min(1).max(100000).default(300),
+  // Tablero de Migues de organizacionDIA: van las dos juntas o ninguna.
+  MIGUE_API_KEY: z.string().min(8, "MIGUE_API_KEY no parece una clave del tablero de Migues").optional(),
+  MIGUE_DASHBOARD_URL: z.string().url("MIGUE_DASHBOARD_URL tiene que ser una URL").optional(),
 });
 
 function leer() {
@@ -55,6 +65,14 @@ function leer() {
     CIVITAS_CERTIFICADO: process.env.CIVITAS_CERTIFICADO?.trim() || undefined,
     CIVITAS_NOMBRE_CERTIFICADO: process.env.CIVITAS_NOMBRE_CERTIFICADO?.trim() || undefined,
     CRON_SECRET: process.env.CRON_SECRET?.trim() || undefined,
+    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY?.trim() || undefined,
+    OPENROUTER_MODEL: process.env.OPENROUTER_MODEL?.trim() || undefined,
+    OPENROUTER_URL: process.env.OPENROUTER_URL?.trim() || undefined,
+    APP_URL: process.env.APP_URL?.trim() || undefined,
+    MIGUE_TOPE_PERSONA: process.env.MIGUE_TOPE_PERSONA?.trim() || undefined,
+    MIGUE_TOPE_GLOBAL: process.env.MIGUE_TOPE_GLOBAL?.trim() || undefined,
+    MIGUE_API_KEY: process.env.MIGUE_API_KEY?.trim() || undefined,
+    MIGUE_DASHBOARD_URL: process.env.MIGUE_DASHBOARD_URL?.trim() || undefined,
   });
   if (!r.success) {
     const variables = r.error.issues.map((i) => `${String(i.path[0])}: ${i.message}`).join("; ");
@@ -79,6 +97,12 @@ function leer() {
   const civitas = [e.CIVITAS_SERVIDOR, e.CIVITAS_USUARIO, e.CIVITAS_CONTRASENA];
   if (civitas.some(Boolean) && !civitas.every(Boolean)) {
     throw new Error("Entorno mal configurado: CIVITAS_SERVIDOR, CIVITAS_USUARIO y CIVITAS_CONTRASENA van juntas. Revisá .env.example.");
+  }
+  if (produccion && e.OPENROUTER_API_KEY && !e.OPENROUTER_URL.startsWith("https:")) {
+    throw new Error("Entorno mal configurado: OPENROUTER_URL tiene que ser https en producción (la clave viaja en ese pedido).");
+  }
+  if (Boolean(e.MIGUE_API_KEY) !== Boolean(e.MIGUE_DASHBOARD_URL)) {
+    throw new Error("Entorno mal configurado: MIGUE_API_KEY y MIGUE_DASHBOARD_URL van juntas (o ninguna, y no se reporta al tablero de Migues).");
   }
   return { ...e, produccion, modoLocal: !e.DATABASE_URL };
 }

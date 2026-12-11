@@ -17,6 +17,8 @@ try {
   });
   if (!resultados.length) console.log("No hay fuentes con planillas configuradas. Se configuran en Datos → Fuentes automáticas.");
   for (const r of resultados) console.log(`${r.estado === "error" ? "✗" : "✓"} ${r.fuente}: ${r.mensaje}`);
+  // De paso, la retención de Migue (D-017): consultas de más de 90 días y topes de más de un día.
+  await db.query("select purgar_migue()").catch((error) => console.error(`No se pudo purgar el registro de Migue: ${String(error?.message ?? error).split("\n")[0]}`));
   process.exitCode = resultados.some((r) => r.estado === "error") ? 1 : 0;
 } finally {
   await cerrar();

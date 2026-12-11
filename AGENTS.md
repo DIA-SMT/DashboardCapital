@@ -32,6 +32,12 @@ Sigue los estándares de la DIA (`estandares-dia`). Ante la duda, mandan ellos. 
 - Las otras planillas se sincronizan desde Google Sheets con la cuenta de la DIA (D-007, D-009, `docs/fuentes.md`). Qué columnas se leen está en `src/domain/fuentes.ts`. Nunca nombres, DNI, afiliados, contactos, domicilios, CV ni textos libres; del censo y de la selección, solo conteos (D-008). Si cambia la interpretación, subir `VERSION_INTERPRETACION` en `src/features/sincronizacion/motor.ts`.
 - Nunca loguear datos de agentes.
 
+## Migue (D-017, estándar DIA 05)
+- Chat en `src/features/migue/` (copia de CementerIA) e informes en `src/features/informes/`. Las preguntas de cada pantalla están escritas en `ayuda.ts`: si cambia una pantalla, se cambia ahí.
+- Las herramientas solo devuelven cifras agregadas y pasan por `CAMPOS_PERMITIDOS`. Nunca un legajo ni un dato de un agente. Una herramienta nueva va también en el `CHECK` de `consultas_migue`.
+- Los prompts tienen el hash fijado en `chat.test.ts`: si se cambian a propósito, se actualiza el hash.
+- Nunca loguear la pregunta ni la respuesta: solo el resultado.
+
 ## Seguridad
 - RLS en todas las tablas. `import "server-only"` en todo lo que toque la base.
 - Ingreso con usuario y contraseña propios (D-012, `src/lib/auth/`, `src/features/acceso/`). Cada página y cada acción llaman a `exigirUsuario()`: el `proxy.ts` y el layout no son la barrera. Las cuentas se manejan en la sección Usuarios, solo para cuentas que administran (`exigirAdministrador()`, D-014), o con `npm run usuarios`. Sin `SESSION_SECRET` la app no arranca en producción.

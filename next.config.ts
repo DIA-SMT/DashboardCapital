@@ -15,9 +15,9 @@ const ENCABEZADOS_SEGURIDAD = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // PGlite trae su propio WASM, exceljs es pesado y mssql carga sus drivers en tiempo de ejecución:
+  // PGlite trae su propio WASM, exceljs y react-pdf son pesados y mssql carga sus drivers en tiempo de ejecución:
   // que Next no los empaquete.
-  serverExternalPackages: ["@electric-sql/pglite", "exceljs", "mssql"],
+  serverExternalPackages: ["@electric-sql/pglite", "exceljs", "mssql", "@react-pdf/renderer"],
   experimental: {
     // Un export de Civitas con ~4.500 agentes pesa 1-2 MB; se deja margen.
     serverActions: { bodySizeLimit: "15mb" },

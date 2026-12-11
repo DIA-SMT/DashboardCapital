@@ -10,6 +10,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 · Nómina | Resumen, Dotación, Estructura, Perfil, Evolución, carga de cortes y migración de la planilla vieja | 🟡 Funcionando en local con los datos reales: 18 cortes, totales validados contra la planilla y el Data Studio |
+| 3 · Migue | Asistente con IA en todas las páginas e informes en PDF (D-017) | 🟢 En producción |
 | 2 · Otras fuentes | Movimientos (altas y bajas de Civitas) y Auditorías (controles, de Google Sheets). Reubicaciones, Evaluaciones, Selección, Censo y licencias se sacaron (D-015, D-016) | 🟡 Funcionando en local con planillas de ejemplo. Falta conectar la cuenta de Google de la DIA y que se compartan las planillas reales (docs/PEDIDOS.md) |
 
 ### Integraciones
@@ -107,6 +108,11 @@ Corre en la VPS de la Dirección, con Postgres local (D-011). Se ingresa con usu
 | `CIVITAS_CERTIFICADO` | Si el certificado no es de una CA pública | Archivo .pem con el certificado del servidor; lo escribe `npm run civitas:certificado` | No |
 | `CIVITAS_NOMBRE_CERTIFICADO` | Junto con el certificado | Nombre que figura en el certificado; lo escribe el mismo script | No |
 | `CRON_SECRET` | Para la tarea programada | Secreto de `/api/cron/sincronizar`, de 32 caracteres o más. Sin él, la ruta responde 401 | Sí |
+| `OPENROUTER_API_KEY` | Para Migue con modelo | Clave de OpenRouter. Sin ella, Migue contesta con la guía y las cifras, y los informes salen sin redactar (D-017) | Sí |
+| `OPENROUTER_MODEL` | No | Modelo, `<proveedor>/<modelo>` (por defecto `openai/gpt-4o-mini`) | No |
+| `APP_URL` | No | URL del tablero, para el encabezado `HTTP-Referer` de OpenRouter | No |
+| `MIGUE_TOPE_PERSONA`, `MIGUE_TOPE_GLOBAL` | No | Consultas al modelo por hora, por persona (20) y en total (300) | No |
+| `MIGUE_API_KEY`, `MIGUE_DASHBOARD_URL` | No, van juntas | Reporte al tablero de Migues de organizacionDIA | La clave, sí |
 
 ### Tarea programada
 
@@ -121,8 +127,11 @@ Corre en la VPS de la Dirección, con Postgres local (D-011). Se ingresa con usu
 ```
 src/
 ├─ app/(tablero)/        páginas: nómina (Resumen, Dotación, Estructura, Perfil, Evolución), Movimientos,
-│                        Auditorías, Datos y Usuarios
+│                        Auditorías, Informes, Datos y Usuarios
 ├─ app/api/cron/         tarea programada de sincronización
+├─ app/api/migue/        el chat de Migue
+├─ features/migue/       Migue: guía, herramientas, modelo, tope, registro y el chat (D-017)
+├─ features/informes/    informes de Migue y su PDF
 ├─ features/tablero/     filtros por URL y consultas de los indicadores
 ├─ features/carga/       subida del Excel, importación, catálogo de convenios
 ├─ features/sincronizacion/  lectura de Google Sheets, motor, acciones y sección de Datos
@@ -144,6 +153,7 @@ tests/integracion/       circuito completo sobre PGlite en memoria
 - De las planillas sincronizadas tampoco se guardan nombres, DNI, afiliados, contactos, domicilios, CV ni diagnósticos. Del censo y de la selección, solo conteos (D-008).
 - El permiso de Google es solo de lectura de planillas, y las planillas no se hacen públicas (D-007, D-009). El token y el secreto del cliente viven en el entorno, nunca en el repositorio.
 - Los archivos `.xlsx` y `.csv` están en `.gitignore`: nunca se suben al repositorio.
+- Migue (D-017) solo lee cifras agregadas: al proveedor del modelo no viaja ningún legajo ni dato de un agente, con `data_collection: deny`. Rechaza las preguntas con DNI, CUIL, teléfonos o correos, y guarda las consultas 90 días.
 
 ## 7. Documentos
 

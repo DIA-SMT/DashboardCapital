@@ -11,6 +11,7 @@ import {
   CircleUserRound,
   ClipboardCheck,
   Database,
+  FileText,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -39,10 +40,11 @@ const NOMINA: Item[] = [
   { href: "/evolucion", texto: "Evolución", icono: ChartLine },
 ];
 
-/** Las secciones que salen de las planillas sincronizadas (D-007, D-015), y Datos. */
+/** Las secciones que salen de las planillas sincronizadas (D-007, D-015), los informes de Migue (D-017) y Datos. */
 const OTRAS: Item[] = [
   { href: "/movimientos", texto: "Movimientos", icono: ArrowRightLeft },
   { href: "/auditorias", texto: "Auditorías", icono: ClipboardCheck },
+  { href: "/informes", texto: "Informes", icono: FileText },
   { href: "/datos", texto: "Datos", icono: Database },
 ];
 
