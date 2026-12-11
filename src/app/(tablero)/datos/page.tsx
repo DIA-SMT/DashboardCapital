@@ -109,7 +109,7 @@ export default async function PaginaDatos() {
                 <form action={borrarCorteAccion} className="mt-1 flex items-center gap-2 text-xs whitespace-nowrap">
                   <input type="hidden" name="id" value={c.id} />
                   ¿Seguro?
-                  <button type="submit" className="rounded-control bg-error px-2 py-1 font-semibold text-white hover:bg-error-hover">
+                  <button type="submit" className="rounded-control bg-error px-2 py-1 font-semibold text-sobre-solido hover:bg-error-hover">
                     Sí, borrar el corte
                   </button>
                 </form>

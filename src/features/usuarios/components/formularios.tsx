@@ -93,7 +93,7 @@ export function AccionesCuenta({ id, activo, administra, esPropia }: { id: strin
             <form action={restablecer} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
               <input type="hidden" name="id" value={id} />
               <span>Se cierran sus sesiones.</span>
-              <button type="submit" disabled={restableciendo} className="min-h-9 rounded-control bg-primario px-2.5 font-semibold text-white hover:bg-primario-oscuro">
+              <button type="submit" disabled={restableciendo} className="min-h-9 rounded-control bg-primario px-2.5 font-semibold text-sobre-solido hover:bg-primario-oscuro">
                 {restableciendo ? "Restableciendo…" : "Sí, restablecer"}
               </button>
             </form>

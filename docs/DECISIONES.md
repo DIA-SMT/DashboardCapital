@@ -4,6 +4,22 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-018 · Tema oscuro como opción
+
+**Fecha:** 2026-12-11 · **Pidió:** DIA
+
+**Contexto.** Se pidió un estilo oscuro como el del tablero de Migues de la DIA, sin dejar el claro.
+
+**Decisión.**
+- Un botón arriba a la derecha (sol / luna) cambia entre el tema claro y el oscuro. La elección queda en este navegador por un año, en la cookie `tema` (no es un dato personal), y el servidor la lee para que la página llegue con el tema puesto, sin parpadeo.
+- Por defecto, el claro: es el de la identidad municipal (D-002), que no cambia.
+- El oscuro son los mismos roles de color con otros valores (`:root[data-tema="oscuro"]` en `globals.css`); los componentes no cambian. Para lo poco que cambia además del color está la variante `oscuro:`. Se agregaron dos roles que el claro resolvía con colores fijos: `banda` (franja oscura con texto blanco) y `sobre-solido` (texto sobre un botón de color).
+- La paleta de los gráficos en oscuro es la misma en el mismo orden, con la luminosidad ajustada y validada contra la superficie oscura (D-005). Los PDF siguen claros.
+
+**Consecuencias.** Un color nuevo se agrega como rol en los dos temas. Los textos en el oscuro también cumplen AA.
+
+---
+
 ## D-017 · Migue: el asistente con IA, con informes en PDF
 
 **Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano (por la DIA)

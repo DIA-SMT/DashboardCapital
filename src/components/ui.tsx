@@ -95,6 +95,15 @@ const COLOR_TONO: Record<TonoIndicador, string> = {
   info: "bg-superficie-azul text-primario",
 };
 
+/** En el tema oscuro, el número toma el color de su ícono (salvo el neutro). */
+const VALOR_TONO: Record<TonoIndicador, string> = {
+  neutro: "",
+  exito: "oscuro:text-exito",
+  advertencia: "oscuro:text-advertencia",
+  error: "oscuro:text-error",
+  info: "oscuro:text-primario",
+};
+
 /** Indicador numérico: ícono en recuadro de color, etiqueta, valor y una línea de detalle. */
 export function Indicador({
   titulo,
@@ -118,7 +127,7 @@ export function Indicador({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[12.5px] text-texto-secundario">{titulo}</span>
-        <strong className="block font-display text-[24px] leading-tight font-bold text-institucional tabular-nums sm:text-[28px]">{valor}</strong>
+        <strong className={`block font-display text-[24px] leading-tight font-bold text-institucional tabular-nums sm:text-[28px] ${VALOR_TONO[tono]}`}>{valor}</strong>
         {detalle ? <span className="block text-xs leading-snug text-texto-secundario">{detalle}</span> : null}
       </span>
     </>
@@ -163,7 +172,7 @@ export function PieInstitucional() {
         <p>Municipalidad de San Miguel de Tucumán · Dirección de Capital Humano</p>
         <p className="flex items-center gap-2">
           Desarrollado por la Dirección de Inteligencia Artificial
-          <Image src="/marca/logo-dia.png" alt="" width={526} height={220} className="h-6 w-auto" />
+          <Image src="/marca/logo-dia.png" alt="" width={526} height={220} className="h-6 w-auto oscuro:brightness-[1.7]" />
         </p>
       </div>
     </footer>
@@ -172,7 +181,7 @@ export function PieInstitucional() {
 
 /** Clases de botón. */
 export const CLASE_BOTON_PRIMARIO =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primario px-4 text-sm font-semibold text-white transition-colors hover:bg-primario-oscuro disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primario px-4 text-sm font-semibold text-sobre-solido transition-colors hover:bg-primario-oscuro disabled:cursor-not-allowed disabled:opacity-60";
 export const CLASE_BOTON_SECUNDARIO =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-borde bg-superficie px-4 text-sm font-semibold text-institucional transition-colors hover:bg-superficie-azul hover:text-primario disabled:cursor-not-allowed disabled:opacity-60";
 export const CLASE_CONTROL =

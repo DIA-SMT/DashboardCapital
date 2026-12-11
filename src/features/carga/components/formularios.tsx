@@ -51,7 +51,7 @@ export function FormCarga({ hoy }: { hoy: string }) {
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={(e) => setNombre(e.target.files?.[0]?.name ?? "")}
           aria-describedby="ayuda-archivo"
-          className="block w-full rounded-control border border-dashed border-borde-control/60 bg-fondo p-3 text-sm file:mr-3 file:rounded-control file:border-0 file:bg-primario file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-primario-oscuro"
+          className="block w-full rounded-control border border-dashed border-borde-control/60 bg-fondo p-3 text-sm file:mr-3 file:rounded-control file:border-0 file:bg-primario file:px-3 file:py-2 file:text-sm file:font-semibold file:text-sobre-solido hover:file:bg-primario-oscuro"
         />
         <p id="ayuda-archivo" className="mt-1.5 text-xs text-texto-secundario">
           El export de la nómina de Civitas, o una hoja de la planilla vieja descargada como Excel. Si subís la planilla vieja completa, se importan todas sus hojas con

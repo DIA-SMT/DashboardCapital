@@ -56,7 +56,7 @@ export function FiltrosPagina({ campos, etiqueta }: { campos: CampoFiltro[]; eti
       ))}
       <div className="flex items-center gap-2 sm:pb-0.5">
         <noscript>
-          <button type="submit" className="min-h-11 rounded-control bg-primario px-4 text-sm font-semibold text-white">
+          <button type="submit" className="min-h-11 rounded-control bg-primario px-4 text-sm font-semibold text-sobre-solido">
             Aplicar
           </button>
         </noscript>

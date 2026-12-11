@@ -36,7 +36,7 @@ const c = {
   panel: "border-borde bg-superficie text-texto shadow-flotante",
   cuerpo: "bg-superficie",
   migue: "mr-auto border border-borde bg-fondo text-texto",
-  usuario: "ml-auto bg-primario text-white",
+  usuario: "ml-auto bg-primario text-sobre-solido",
   sugerencia: "border-borde bg-superficie text-texto hover:border-primario hover:bg-superficie-azul",
   campo: "border-borde-control bg-superficie text-texto placeholder:text-texto-secundario",
   pie: "border-borde bg-fondo",
@@ -198,7 +198,7 @@ export function ChatMigue({
             burbuja.handlers.onClick(e);
             if (!e.defaultPrevented) setAbierto(true);
           }}
-          className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primario text-white shadow-flotante ring-2 ring-white/70 transition-[background-color,transform] duration-150 hover:bg-primario-oscuro active:scale-95 sm:h-auto sm:w-auto sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-4 ${c.foco}`}
+          className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primario text-sobre-solido shadow-flotante ring-2 ring-white/70 transition-[background-color,transform] duration-150 hover:bg-primario-oscuro active:scale-95 sm:h-auto sm:w-auto sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-4 ${c.foco}`}
         >
           <RetratoMigue prioridad className="h-11 w-11 ring-1 ring-white/40" />
           <span className="hidden text-sm font-semibold sm:inline">{ETIQUETA_BURBUJA}</span>
@@ -219,7 +219,7 @@ export function ChatMigue({
           abierto ? "visible translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-2 scale-95 opacity-0"
         }`}
       >
-        <header className="relative flex items-center gap-3 bg-institucional px-4 py-3 text-white">
+        <header className="relative flex items-center gap-3 bg-banda px-4 py-3 text-white">
           <RetratoMigue className="h-10 w-10 ring-1 ring-white/30" />
           <div className="min-w-0 flex-1">
             <h2 id={`${id}-titulo`} className="text-base font-semibold leading-tight">
@@ -233,7 +233,7 @@ export function ChatMigue({
             type="button"
             onClick={cerrar}
             aria-label="Cerrar el chat con Migue"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-white/90 hover:bg-institucional-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-white/90 hover:bg-banda-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -313,7 +313,7 @@ export function ChatMigue({
             <div className={`rounded-tarjeta border px-3.5 py-3 text-sm ${c.migue}`}>
               <p>Se venció tu sesión. Ingresá de nuevo para seguir preguntando.</p>
               {rutaIngreso ? (
-                <a href={rutaIngreso} className={`mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primario px-3 font-semibold text-white hover:bg-primario-oscuro ${c.foco}`}>
+                <a href={rutaIngreso} className={`mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primario px-3 font-semibold text-sobre-solido hover:bg-primario-oscuro ${c.foco}`}>
                   <LogIn className="h-4 w-4" aria-hidden="true" />
                   Ingresar
                 </a>
@@ -386,7 +386,7 @@ export function ChatMigue({
               type="submit"
               disabled={cargando || texto.trim() === ""}
               aria-label="Enviar la pregunta"
-              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primario text-white hover:bg-primario-oscuro disabled:opacity-40 ${c.foco}`}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primario text-sobre-solido hover:bg-primario-oscuro disabled:opacity-40 ${c.foco}`}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>

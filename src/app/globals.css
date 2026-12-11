@@ -34,6 +34,11 @@
   --color-azul-suave: #d3e4ff;
   --color-azul-hover: #9bc9ff;
   --color-portada-medio: #073a8f;
+  /* Franja oscura con texto blanco (cabecera del chat, velo del menú). */
+  --color-banda: #09234c;
+  --color-banda-hover: #0d2f63;
+  /* Texto sobre un fondo de color sólido (botones, mensajes propios del chat). */
+  --color-sobre-solido: #ffffff;
 
   /* Neutros */
   --color-fondo: #f5f8fe;
@@ -86,6 +91,88 @@
 
   /* Movimiento */
   --ease-salida: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Tema oscuro (prueba local): los mismos roles con otros valores. Se activa con
+   data-tema="oscuro" en <html>; `oscuro:` sirve para lo poco que cambia además del color. */
+@custom-variant oscuro (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  --color-institucional: #f3f7ff;
+  --color-institucional-texto: #c9dcf5;
+  --color-primario: #5b9bff;
+  --color-primario-oscuro: #8ab8ff;
+  --color-celeste: #38bdf8;
+  --color-celeste-oscuro: #7dd3fc;
+  --color-amarillo-texto: #facc15;
+  --color-superficie-azul: #142544;
+  --color-superficie-celeste: #11283a;
+  --color-superficie-amarilla: #2a2610;
+  --color-superficie-verde: #0f2a1d;
+  --color-azul-suave: #1e3a66;
+  --color-azul-hover: #3d6bb3;
+  --color-banda: #16213a;
+  --color-banda-hover: #1f2c4a;
+  --color-sobre-solido: #07101f;
+
+  --color-fondo: #0a0f1c;
+  --color-superficie: #111a2c;
+  --color-texto: #e6edf7;
+  --color-texto-secundario: #97a6bd;
+  --color-texto-ingreso: #b8c6da;
+  --color-borde: #1f2b42;
+  --color-borde-control: #5a6b88;
+  --color-icono: #8193b0;
+
+  --color-exito: #4ade80;
+  --color-exito-fondo: #0f2a1d;
+  --color-exito-borde: #1f5136;
+  --color-exito-solido: #22c55e;
+  --color-advertencia: #fbbf24;
+  --color-advertencia-fondo: #2b2110;
+  --color-advertencia-borde: #5c4512;
+  --color-error: #f87171;
+  --color-error-fondo: #2c1416;
+  --color-error-borde: #5e2328;
+  --color-error-hover: #fca5a5;
+  --color-info: #8bb8ff;
+  --color-info-fondo: #142544;
+  --color-info-borde: #24406e;
+  --color-neutro-fondo: #1c2740;
+
+  /* Paleta de gráficos para fondo oscuro: el mismo orden y los mismos tonos, con la luminosidad
+     ajustada. Validada con el validador de la guía de visualización contra #111a2c. */
+  --color-serie-1: #4d8dff;
+  --color-serie-2: #e8702f;
+  --color-serie-3: #1fb58e;
+  --color-serie-4: #c98c00;
+  --color-serie-5: #d8709f;
+  --color-serie-6: #35a84a;
+  --color-serie-7: #8f78ff;
+  --color-serie-8: #f05a5a;
+  --color-serie-resto: #64748b;
+  --color-grilla: #1c2740;
+
+  --shadow-tarjeta: 0 2px 12px rgb(0 0 0 / 0.25);
+  --shadow-elevada: 0 6px 24px rgb(0 0 0 / 0.35);
+  --shadow-flotante: 0 20px 50px rgb(0 0 0 / 0.5);
+}
+
+/* Fondo de la app: en el tema oscuro, con un brillo azul tenue arriba. */
+@utility fondo-app {
+  background-color: var(--color-fondo);
+}
+:root[data-tema="oscuro"] .fondo-app {
+  background-image:
+    radial-gradient(1100px 520px at 85% -8%, rgb(77 141 255 / 0.1), transparent 60%),
+    radial-gradient(900px 480px at -10% 30%, rgb(143 120 255 / 0.06), transparent 60%);
+}
+:root[data-tema="oscuro"] .fondo-ingreso {
+  background:
+    radial-gradient(circle at 88% 10%, rgb(77 141 255 / 0.18), transparent 42%),
+    linear-gradient(165deg, #111a2c 0%, #0c1426 55%, #0a0f1c 100%);
 }
 
 /* La hoja amarilla de la marca: antecede antetítulos y títulos de sección. */

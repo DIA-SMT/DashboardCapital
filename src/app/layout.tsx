@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/outfit";
 import "./globals.css";
+import { temaElegido } from "@/lib/tema";
 
 export const metadata: Metadata = {
   title: { default: "Tablero de Capital Humano", template: "%s · Capital Humano" },
@@ -15,9 +16,9 @@ export const viewport: Viewport = {
   themeColor: "#0166ff",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-AR">
+    <html lang="es-AR" data-tema={await temaElegido()}>
       <body className="min-h-dvh font-sans antialiased">
         <a
           href="#contenido"

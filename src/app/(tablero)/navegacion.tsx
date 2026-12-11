@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { BotonTema } from "@/components/boton-tema";
+import type { Tema } from "@/lib/tema";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -126,7 +128,7 @@ function MenuCuenta({ nombre, administra }: { nombre: string; administra: boolea
   );
 }
 
-export function Navegacion({ nombre, administra }: { nombre: string; administra: boolean }) {
+export function Navegacion({ nombre, administra, tema }: { nombre: string; administra: boolean; tema: Tema }) {
   const ruta = usePathname();
   const params = useSearchParams();
   const [abierto, setAbierto] = useState(false);
@@ -182,7 +184,7 @@ export function Navegacion({ nombre, administra }: { nombre: string; administra:
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-borde bg-superficie shadow-[0_1px_0_rgb(9_35_76/0.03)]">
-        <div className="flex h-[72px] items-center gap-4 px-4 sm:px-6 2xl:px-10">
+        <div className="flex h-[72px] items-center gap-2 px-4 sm:gap-4 sm:px-6 2xl:px-10">
           <Link href="/" aria-label="Tablero de Capital Humano, ir al resumen" className="-ml-1 shrink-0 rounded-xl p-1">
             <MarcaCiudad apretada />
           </Link>
@@ -207,6 +209,7 @@ export function Navegacion({ nombre, administra }: { nombre: string; administra:
               ))}
             </ul>
           </nav>
+          <BotonTema tema={tema} className="ml-auto lg:ml-0" />
           <MenuCuenta nombre={nombre} administra={administra} />
 
           <button
@@ -215,7 +218,7 @@ export function Navegacion({ nombre, administra }: { nombre: string; administra:
             onClick={() => setAbierto(true)}
             aria-expanded={abierto}
             aria-controls="menu-tablero"
-            className="ml-auto inline-flex h-11 items-center gap-2 rounded-[14px] border border-borde bg-superficie px-4 text-[15px] font-bold text-institucional hover:bg-superficie-azul lg:hidden"
+            className="inline-flex h-11 items-center gap-2 rounded-[14px] border border-borde bg-superficie px-3.5 text-[15px] sm:px-4 font-bold text-institucional hover:bg-superficie-azul lg:hidden"
           >
             <Menu aria-hidden="true" className="size-[19px]" />
             Menú
@@ -249,7 +252,7 @@ export function Navegacion({ nombre, administra }: { nombre: string; administra:
       <div
         aria-hidden="true"
         onClick={cerrar}
-        className={`fixed inset-0 z-50 bg-institucional/45 transition-opacity lg:hidden ${abierto ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-50 bg-banda/45 transition-opacity lg:hidden ${abierto ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
       <aside
         id="menu-tablero"
