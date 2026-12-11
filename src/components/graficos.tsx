@@ -31,6 +31,7 @@ export function Ranking({
   vacio = "Sin datos para este filtro.",
   enlace,
   unidad = "agentes",
+  valor,
 }: {
   datos: Dato[];
   total: number;
@@ -41,6 +42,8 @@ export function Ranking({
   enlace?: (d: Dato) => string | null;
   /** Qué se cuenta, para el «ver las restantes». */
   unidad?: string;
+  /** Otro valor escrito en lugar de «cantidad y porcentaje» (por ejemplo, una tasa). */
+  valor?: (d: Dato) => string;
 }) {
   if (!datos.length) return <p className="text-sm text-texto-secundario">{vacio}</p>;
   const max = Math.max(...datos.map((d) => d.cantidad), 1);
@@ -48,7 +51,7 @@ export function Ranking({
     const href = enlace?.(d);
     const etiqueta = nombre(d.etiqueta);
     return (
-      <li key={d.etiqueta} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1" title={`${etiqueta}: ${numero(d.cantidad)} (${pct(d.cantidad, total)})`}>
+      <li key={d.etiqueta} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1" title={valor ? `${etiqueta}: ${valor(d)}` : `${etiqueta}: ${numero(d.cantidad)} (${pct(d.cantidad, total)})`}>
         <span className="truncate text-[13.5px] text-texto">
           {href ? (
             <a href={href} className="hover:text-primario hover:underline">
@@ -59,8 +62,14 @@ export function Ranking({
           )}
         </span>
         <span className="text-right text-[13px] whitespace-nowrap tabular-nums">
-          <strong className="font-semibold text-institucional">{numero(d.cantidad)}</strong>
-          <span className="ml-1.5 inline-block w-[3.6rem] text-texto-secundario">{pct(d.cantidad, total)}</span>
+          {valor ? (
+            <strong className="font-semibold text-institucional">{valor(d)}</strong>
+          ) : (
+            <>
+              <strong className="font-semibold text-institucional">{numero(d.cantidad)}</strong>
+              <span className="ml-1.5 inline-block w-[3.6rem] text-texto-secundario">{pct(d.cantidad, total)}</span>
+            </>
+          )}
         </span>
         <span aria-hidden="true" className="col-span-2 h-2 rounded-full bg-neutro-fondo">
           <span className="block h-2 rounded-full transition-opacity group-hover:opacity-80" style={{ width: `${Math.max((d.cantidad / max) * 100, 0.8)}%`, background: color }} />

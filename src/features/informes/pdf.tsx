@@ -3,10 +3,11 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { Document, Font, Image as ImagenPdf, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Circle, Document, Font, Image as ImagenPdf, Page, Polyline, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { bloquesDe, type Trozo } from "@/features/migue/formato";
 import { fechaHora } from "@/lib/fechas";
 import type { Informe } from "./consultas";
+import { dibujo, graficosDe, type Grafico, type Pintura, type Tono } from "./graficos";
 import { avisosDe, tablasDe, type Tabla } from "./redactar";
 
 /**
@@ -28,6 +29,13 @@ const COLOR = {
   linea: "#d8e4f5",
   fondo: "#f5f8fe",
 };
+
+/** La paleta de series del tablero (`--color-serie-n` en globals.css), en el mismo orden. */
+const SERIES = ["#a9b6c8", "#0166ff", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+const pintura = (p: Pintura) => (typeof p === "number" ? (SERIES[p] ?? SERIES[0]) : p === "fondo" ? "#eef2f8" : p === "grilla" ? "#e6edf7" : "#ffffff");
+const TONO: Record<Tono, string> = { texto: COLOR.texto, secundario: COLOR.gris, fuerte: COLOR.institucional };
+/** El ancho útil de la hoja: A4 (595 pt) menos los márgenes. */
+const ANCHO_GRAFICO = 515;
 
 const e = StyleSheet.create({
   pagina: { paddingTop: 78, paddingBottom: 50, paddingHorizontal: 40, fontFamily: "Helvetica", fontSize: 10, color: COLOR.texto, lineHeight: 1.45 },
@@ -150,8 +158,45 @@ function TablaPdf({ tabla }: { tabla: Tabla }) {
   );
 }
 
+function GraficoPdf({ grafico }: { grafico: Grafico }) {
+  const d = dibujo(grafico, ANCHO_GRAFICO);
+  return (
+    <View wrap={false} style={{ marginBottom: 14 }}>
+      <Text style={e.tablaTitulo}>{paraPdf(grafico.titulo)}</Text>
+      {grafico.detalle ? <Text style={e.tablaDetalle}>{paraPdf(grafico.detalle)}</Text> : null}
+      {d.leyenda.length ? (
+        <View style={{ flexDirection: "row", gap: 12, marginBottom: 4 }}>
+          {d.leyenda.map((l) => (
+            <View key={l.nombre} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <View style={{ width: 10, height: 3, borderRadius: 1.5, backgroundColor: pintura(l.serie) }} />
+              <Text style={{ fontSize: 8.5 }}>
+                {paraPdf(l.nombre)}
+                {l.total ? <Text style={{ fontFamily: "Helvetica-Bold", color: COLOR.institucional }}>{` ${paraPdf(l.total)}`}</Text> : null}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <Svg width={d.ancho} height={d.alto} viewBox={`0 0 ${d.ancho} ${d.alto}`} style={{ marginTop: 4 }}>
+        {d.formas.map((f, i) => {
+          if (f.f === "rect") return <Rect key={i} x={f.x} y={f.y} width={f.w} height={f.h} rx={Math.min(f.r, f.h / 2)} ry={Math.min(f.r, f.h / 2)} fill={pintura(f.color)} />;
+          if (f.f === "linea")
+            return <Polyline key={i} points={f.puntos.map(([x, y]) => `${x},${y}`).join(" ")} stroke={pintura(f.color)} strokeWidth={f.grosor} fill="none" strokeLinejoin="round" strokeLinecap="round" />;
+          if (f.f === "punto") return <Circle key={i} cx={f.x} cy={f.y} r={f.r} fill={pintura(f.color)} stroke="#ffffff" strokeWidth={1.5} />;
+          return (
+            <Text key={i} x={f.x} y={f.y} textAnchor={f.ancla} fill={TONO[f.tono]} style={{ fontSize: f.tam, fontFamily: f.negrita ? "Helvetica-Bold" : "Helvetica" }}>
+              {paraPdf(f.texto)}
+            </Text>
+          );
+        })}
+      </Svg>
+    </View>
+  );
+}
+
 function DocumentoInforme({ informe, imagen, generado }: { informe: Informe; imagen: Buffer | null; generado: Date }) {
   const avisos = avisosDe(informe.datos);
+  const graficos = graficosDe(informe.datos);
   return (
     <Document title={`Capital Humano · ${paraPdf(informe.titulo)}`} author="Dirección de Capital Humano" creator="Tablero de Capital Humano" language="es-AR">
       <Page size="A4" style={e.pagina}>
@@ -182,6 +227,17 @@ function DocumentoInforme({ informe, imagen, generado }: { informe: Informe; ima
           </Text>
         ))}
         <Cuerpo texto={informe.texto} />
+
+        {graficos.length ? (
+          <>
+            <Text style={e.anexo} break>
+              Los gráficos
+            </Text>
+            {graficos.map((g) => (
+              <GraficoPdf key={g.titulo} grafico={g} />
+            ))}
+          </>
+        ) : null}
 
         <Text style={e.anexo} break>
           Las cifras

@@ -179,7 +179,7 @@ export const PANTALLAS: readonly Pantalla[] = [
     id: "informes",
     nombre: "Informes",
     ruta: "/informes",
-    resumen: "Informes redactados por Migue con las cifras del tablero, para leer en pantalla o descargar en PDF.",
+    resumen: "Informes redactados por Migue con las cifras del tablero, con gráficos y tablas, para leer en pantalla o descargar en PDF.",
     preguntas: [
       {
         pregunta: "¿Qué tipos de informe hay?",
@@ -189,7 +189,12 @@ export const PANTALLAS: readonly Pantalla[] = [
       {
         pregunta: "¿De dónde salen las cifras del informe?",
         respuesta:
-          "Del tablero, en el momento de generarlo: las tablas del informe son las cifras tal cual. Yo solo redacto el texto a partir de ellas. Conviene revisarlo antes de enviarlo.",
+          "Del tablero, en el momento de generarlo: los gráficos y las tablas del informe son las cifras tal cual. Yo solo redacto el texto a partir de ellas. Conviene revisarlo antes de enviarlo.",
+      },
+      {
+        pregunta: "¿Qué gráficos trae?",
+        respuesta:
+          "Los que corresponden al tema: agentes por convenio, secretaría y edad, la evolución de la dotación, altas y bajas por mes, motivos de baja y ausentismo por mes y por secretaría. Van en la página y en el PDF, con los valores escritos.",
       },
       { pregunta: "¿Cómo lo descargo en PDF?", respuesta: "Abrí el informe y apretá **Descargar PDF**." },
     ],

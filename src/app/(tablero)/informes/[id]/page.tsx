@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download } from "lucide-react";
 import { Tabla } from "@/components/graficos";
-import { Aviso, CLASE_BOTON_PRIMARIO, CLASE_BOTON_SECUNDARIO, CONTENEDOR, EncabezadoPagina, Panel } from "@/components/ui";
+import { Aviso, CLASE_BOTON_PRIMARIO, CLASE_BOTON_SECUNDARIO, CONTENEDOR, EncabezadoPagina, Panel, TituloSeccion } from "@/components/ui";
+import { GraficoInforme } from "@/features/informes/components/grafico";
+import { graficosDe } from "@/features/informes/graficos";
 import { leerInforme } from "@/features/informes/consultas";
 import { avisosDe, tablasDe } from "@/features/informes/redactar";
 import { TextoMigue } from "@/features/migue/components/texto-migue";
@@ -20,6 +22,7 @@ export default async function PaginaInforme(props: PageProps<"/informes/[id]">) 
   if (!informe) notFound();
   const avisos = avisosDe(informe.datos);
   const tablas = tablasDe(informe.datos);
+  const graficos = graficosDe(informe.datos);
 
   return (
     <div className={`${CONTENEDOR} space-y-6 pt-8`}>
@@ -54,14 +57,31 @@ export default async function PaginaInforme(props: PageProps<"/informes/[id]">) 
         </div>
       </Panel>
 
+      {graficos.length ? (
+        <section aria-labelledby="titulo-graficos" className="space-y-4">
+          <TituloSeccion id="titulo-graficos">Gráficos</TituloSeccion>
+          {/* dense: un gráfico angosto que viene después llena el hueco que deja uno ancho. */}
+          <div className="grid gap-5 lg:grid-flow-row-dense lg:grid-cols-2">
+            {graficos.map((g) => (
+              <Panel key={g.titulo} titulo={g.titulo} detalle={g.detalle} className={g.tipo === "lineas" ? "lg:col-span-2" : ""}>
+                <GraficoInforme grafico={g} />
+              </Panel>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {tablas.length ? (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {tablas.map((t) => (
-            <Panel key={t.titulo} titulo={t.titulo} detalle={t.detalle}>
-              <Tabla columnas={t.columnas} filas={t.filas} />
-            </Panel>
-          ))}
-        </div>
+        <section aria-labelledby="titulo-cifras" className="space-y-4">
+          <TituloSeccion id="titulo-cifras">Las cifras</TituloSeccion>
+          <div className="grid gap-5 lg:grid-cols-2">
+            {tablas.map((t) => (
+              <Panel key={t.titulo} titulo={t.titulo} detalle={t.detalle}>
+                <Tabla columnas={t.columnas} filas={t.filas} />
+              </Panel>
+            ))}
+          </div>
+        </section>
       ) : null}
     </div>
   );
