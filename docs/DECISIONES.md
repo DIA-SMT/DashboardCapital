@@ -4,6 +4,18 @@ Registro de por qué el sistema es como es. **Las más nuevas van arriba.** Nunc
 
 ---
 
+## D-016 · También se saca Reubicaciones
+
+**Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano
+
+**Contexto.** D-015 dejó Reubicaciones en Movimientos porque no estaba en la lista de lo que se sacaba. La planilla LISTADO REUBICACION nunca se compartió, así que la sección no mostraba nada.
+
+**Decisión.** Reubicaciones se suma a `FUENTES_RETIRADAS`: sale de Movimientos y de Datos. Movimientos queda con altas y bajas, de Civitas. Reemplaza lo que D-015 decía de Reubicaciones.
+
+**Consecuencias.** Si se vuelve a pedir, se puede leer la planilla (motivo, estado y quién lo pidió) o contar los pases con el historial de Civitas (`LEGAJO_JRN`, desde julio de 2025), sin motivo ni estado.
+
+---
+
 ## D-015 · Un tablero más simple: nómina, altas y bajas y auditorías
 
 **Fecha:** 2026-12-11 · **Pidió:** Dirección de Capital Humano

@@ -138,10 +138,10 @@ Del censo se usa la hoja con más respuestas, porque la planilla tiene dos copia
 | Página | Fuentes |
 |---|---|
 | Resumen, Dotación, Estructura, Perfil, Evolución | Civitas (si está en uso; si no, los cortes subidos a mano) |
-| Movimientos | Altas, Bajas (de Civitas, si está en uso), Reubicaciones |
+| Movimientos | Altas, Bajas (de Civitas, si está en uso) |
 | Auditorías | Controles de personal |
 
-Licencias médicas, Evaluaciones, Selección de personal y Censo 2024 se sacaron del tablero (D-015): no se muestran ni se sincronizan. Su lectura queda descrita arriba por si se vuelven a pedir.
+Reubicaciones, Licencias médicas, Evaluaciones, Selección de personal y Censo 2024 se sacaron del tablero (D-015, D-016): no se muestran ni se sincronizan. Su lectura queda descrita arriba por si se vuelven a pedir.
 
 Las **altas y bajas de Movimientos** salen de Civitas (o de sus planillas), con fecha y motivo. Las de **Evolución** salen de comparar los legajos de un corte con los del anterior. Pueden no coincidir: un pase entre convenios aparece en Evolución y no en las planillas.
 

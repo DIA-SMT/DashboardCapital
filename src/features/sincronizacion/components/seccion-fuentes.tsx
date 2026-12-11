@@ -70,7 +70,7 @@ export function SeccionFuentes({
     <section aria-labelledby="titulo-fuentes" className="space-y-4">
       <TituloSeccion id="titulo-fuentes">Fuentes automáticas</TituloSeccion>
       <p className="max-w-3xl text-sm text-texto-secundario">
-        La nómina, las altas y las bajas pueden leerse directo de Civitas, con un usuario de solo lectura. Las planillas de Google que ya usa Capital Humano (auditorías y reubicaciones) se leen solas cada hora, y también cuando apretás «Sincronizar».
+        La nómina, las altas y las bajas pueden leerse directo de Civitas, con un usuario de solo lectura. La planilla de auditorías de Capital Humano se lee sola de Google Sheets cada hora, y también cuando apretás «Sincronizar».
         Se siguen cargando como hasta ahora; el tablero toma lo que haya. De cada planilla se guarda solo lo que usan los indicadores: nunca nombres, DNI, CUIL,
         contactos ni diagnósticos.
       </p>

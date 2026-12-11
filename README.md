@@ -1,6 +1,6 @@
 # Tablero de Capital Humano
 
-Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. La nómina, las altas y las bajas se leen directo de la base de Civitas, o se carga el export a mano: no hay que copiar hojas ni arrastrar fórmulas. Las auditorías laborales y las reubicaciones se leen solas desde Google Sheets (D-015).
+Tablero de indicadores de la Dirección de Capital Humano de la Municipalidad de San Miguel de Tucumán. Reemplaza al tablero de Data Studio y a la planilla de Google Sheets que lo alimentaba. La nómina, las altas y las bajas se leen directo de la base de Civitas, o se carga el export a mano: no hay que copiar hojas ni arrastrar fórmulas. Las auditorías laborales se leen solas desde Google Sheets (D-015, D-016).
 Desarrollado por la Dirección de Inteligencia Artificial.
 
 - Análisis del tablero anterior: [docs/analisis-tablero-actual.md](docs/analisis-tablero-actual.md) · Decisiones: [docs/DECISIONES.md](docs/DECISIONES.md) · Fuentes automáticas: [docs/fuentes.md](docs/fuentes.md) · Pedidos: [docs/PEDIDOS.md](docs/PEDIDOS.md)
@@ -10,7 +10,7 @@ Desarrollado por la Dirección de Inteligencia Artificial.
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 · Nómina | Resumen, Dotación, Estructura, Perfil, Evolución, carga de cortes y migración de la planilla vieja | 🟡 Funcionando en local con los datos reales: 18 cortes, totales validados contra la planilla y el Data Studio |
-| 2 · Otras fuentes | Movimientos (altas y bajas de Civitas, reubicaciones) y Auditorías (controles), sincronizadas desde Google Sheets. Evaluaciones, Selección, Censo y licencias se sacaron (D-015) | 🟡 Funcionando en local con planillas de ejemplo. Falta conectar la cuenta de Google de la DIA y que se compartan las planillas reales (docs/PEDIDOS.md) |
+| 2 · Otras fuentes | Movimientos (altas y bajas de Civitas) y Auditorías (controles, de Google Sheets). Reubicaciones, Evaluaciones, Selección, Censo y licencias se sacaron (D-015, D-016) | 🟡 Funcionando en local con planillas de ejemplo. Falta conectar la cuenta de Google de la DIA y que se compartan las planillas reales (docs/PEDIDOS.md) |
 
 ### Integraciones
 

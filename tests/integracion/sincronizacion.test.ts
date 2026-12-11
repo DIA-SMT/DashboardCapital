@@ -22,14 +22,14 @@ beforeAll(async () => {
 describe("sincronización", () => {
   it("carga las fuentes de ejemplo en uso (D-015)", async () => {
     const r = await cargarFuentesEjemplo(db);
-    expect(r.map((x) => x.fuente)).toEqual(["altas", "bajas", "reubicaciones", "controles"]);
-    expect(r.map((x) => x.estado)).toEqual(Array(4).fill("ok"));
+    expect(r.map((x) => x.fuente)).toEqual(["altas", "bajas", "controles"]);
+    expect(r.map((x) => x.estado)).toEqual(Array(3).fill("ok"));
     expect(await contar("movimientos", "tipo = 'alta'")).toBe(403);
     expect(await contar("movimientos", "tipo = 'baja'")).toBe(475);
-    expect(await contar("reubicaciones")).toBe(126);
+    expect(await contar("reubicaciones")).toBe(0);
     expect(await contar("controles")).toBe(380);
     expect(await contar("licencias")).toBe(0);
-    expect(await contar("sincronizaciones", "estado = 'ok'")).toBe(4);
+    expect(await contar("sincronizaciones", "estado = 'ok'")).toBe(3);
   });
 
   it("si la planilla no cambió, no vuelve a escribir", async () => {
@@ -41,12 +41,12 @@ describe("sincronización", () => {
   });
 
   it("reemplaza los datos cuando la planilla cambia", async () => {
-    const [libro] = librosEjemplo("reubicaciones");
+    const [libro] = librosEjemplo("controles");
     const recortado: Libro = { ...libro, hojas: [{ ...libro.hojas[0], filas: libro.hojas[0].filas.slice(0, 11) }] };
     const lector: Lector = async () => recortado;
-    const r = await sincronizarFuente(db, "reubicaciones", lector);
+    const r = await sincronizarFuente(db, "controles", lector);
     expect(r).toMatchObject({ estado: "ok", filas: 10 });
-    expect(await contar("reubicaciones")).toBe(10);
+    expect(await contar("controles")).toBe(10);
   });
 
   it("si no se puede leer, deja los datos anteriores y el error para mostrar", async () => {
@@ -65,7 +65,7 @@ describe("sincronización", () => {
     const lector: Lector = async () => {
       throw new Error("detalle interno con datos");
     };
-    const r = await sincronizarFuente(db, "reubicaciones", lector);
+    const r = await sincronizarFuente(db, "controles", lector);
     expect(r.estado).toBe("error");
     expect(r.mensaje).not.toMatch(/detalle interno/);
   });
@@ -75,7 +75,7 @@ describe("sincronización", () => {
     const r = await sincronizarFuente(db, "controles", lector);
     expect(r.estado).toBe("error");
     expect(r.mensaje).toMatch(/Ninguna hoja tiene las columnas/);
-    expect(await contar("controles")).toBe(380);
+    expect(await contar("controles")).toBe(10);
   });
 
   it("en producción no lee planillas de ejemplo ni archivos locales", async () => {
@@ -92,7 +92,7 @@ describe("sincronización", () => {
   });
 
   it("una fuente sin planillas o pausada no se lee", async () => {
-    await db.query("update fuentes set activa = false where id = 'reubicaciones'");
-    expect((await sincronizarFuente(db, "reubicaciones", crearLector({ desarrollo: true }))).estado).toBe("sin-configurar");
+    await db.query("update fuentes set activa = false where id = 'controles'");
+    expect((await sincronizarFuente(db, "controles", crearLector({ desarrollo: true }))).estado).toBe("sin-configurar");
   });
 });

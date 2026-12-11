@@ -44,15 +44,13 @@ export interface PuntoMes {
 
 // --- movimientos -------------------------------------------------------------------------
 
-export const rangoMovimientos = (q: Consulta) => rango(q, ["select fecha from movimientos", "select fecha_inicio from reubicaciones"]);
+export const rangoMovimientos = (q: Consulta) => rango(q, ["select fecha from movimientos"]);
 
 export async function movimientos(q: Consulta, p: Periodo) {
   const params = [p.desde, p.hasta];
   const enPeriodo = "movimientos where fecha between $1 and $2";
-  const [totales] = await q<{ altas: number; bajas: number; reubicaciones: number }>(
-    `select count(*) filter (where tipo = 'alta')::int as altas, count(*) filter (where tipo = 'baja')::int as bajas,
-            (select count(*)::int from reubicaciones where fecha_inicio between $1 and $2) as reubicaciones
-     from ${enPeriodo}`,
+  const [totales] = await q<{ altas: number; bajas: number }>(
+    `select count(*) filter (where tipo = 'alta')::int as altas, count(*) filter (where tipo = 'baja')::int as bajas from ${enPeriodo}`,
     params,
   );
   const [porMes, motivos, bajasSecretaria, altasSecretaria, altasConvenio, bajasConvenio, antiguedad, edadBaja] = await Promise.all([
@@ -78,22 +76,6 @@ export async function movimientos(q: Consulta, p: Periodo) {
     ),
   ]);
   return { totales, porMes, motivos, bajasSecretaria, altasSecretaria, altasConvenio, bajasConvenio, antiguedad, edadBaja };
-}
-
-export async function reubicaciones(q: Consulta, p: Periodo) {
-  const params = [p.desde, p.hasta];
-  const enPeriodo = "reubicaciones where fecha_inicio between $1 and $2";
-  const [estados, motivos, solicita, flujos] = await Promise.all([
-    agrupar(q, enPeriodo, "estado", params),
-    agrupar(q, enPeriodo, "motivo", params),
-    agrupar(q, enPeriodo, "solicita", params),
-    q<{ origen: string; destino: string; cantidad: number }>(
-      `select coalesce(secretaria_origen, '${SIN_DATO}') as origen, coalesce(secretaria_destino, '${SIN_DATO}') as destino, count(*)::int as cantidad
-       from ${enPeriodo} group by 1, 2 order by 3 desc, 1, 2 limit 12`,
-      params,
-    ),
-  ]);
-  return { estados, motivos, solicita, flujos };
 }
 
 // --- auditorías --------------------------------------------------------------------------

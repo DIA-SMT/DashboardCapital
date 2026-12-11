@@ -7,7 +7,7 @@ Lo que el tablero necesita de otras áreas para avanzar.
 | # | Pedido | Destinatario | Bloquea | Plan B | Enviado | Respondido | Verificado |
 |---|---|---|---|---|---|---|---|
 | 1 | Conectar la cuenta de Google de la DIA al tablero | DIA (quien administra la cuenta) | Que el tablero lea las planillas reales | Planillas de ejemplo en desarrollo | | | |
-| 2 | Compartir las planillas con la cuenta de la DIA | Dirección de Capital Humano | Auditorías y Reubicaciones con datos reales | Ninguno: sin acceso no hay datos | 2026-12-09 | 2026-12-11: nómina, altas y bajas y auditorías (D-015). Falta reubicaciones | Auditorías |
+| 2 | Compartir las planillas con la cuenta de la DIA | Dirección de Capital Humano | Auditorías con datos reales | Ninguno: sin acceso no hay datos | 2026-12-09 | 2026-12-11: nómina, altas y bajas y auditorías (D-015) | 2026-12-11 |
 | 3 | Rama de la app en el login de Ciudad Digital | Equipo Cidituc | Reemplazar las cuentas propias del tablero | Usuario y contraseña propios del tablero (D-012) | | | |
 | 4 | Civitas: usuario propio del tablero y vista de datos personales mínimos (certificado fijo, opcional) | Sistemas | Sexo, edad, localidad y título en los cortes de Civitas; un usuario que ve solo lo necesario | Usuario de exploración; el certificado se fija con `npm run civitas:certificado` | | | |
 
@@ -35,14 +35,14 @@ Lo que el tablero necesita de otras áreas para avanzar.
 
 **Por qué:** hoy la cuenta de la DIA no puede abrir esas planillas. El Data Studio las lee con el acceso de quien lo armó.
 
-**Cómo se verifica:** Controles de personal y Reubicaciones en «Al día» en Datos, y las páginas Auditorías y Movimientos con datos. Desde D-015 no se piden licencias, evaluaciones, selección ni censo.
+**Cómo se verifica:** Controles de personal en «Al día» en Datos y la página Auditorías con datos. Desde D-015 y D-016 no se piden reubicaciones, licencias, evaluaciones, selección ni censo.
 
 ### Datos a completar
 
 | Fuente | Planilla | Dueño | Compartida |
 |---|---|---|---|
 | Altas y bajas | ALTAS Y BAJAS 2025 | | Sí, pero salen de Civitas (D-010) |
-| Reubicaciones | LISTADO REUBICACION | | |
+| ~~Reubicaciones~~ | Se sacó del tablero (D-016) | | |
 | Controles de personal | INDICADORES AUDITORIAS | Depto. de Auditoría Laboral | Sí (2026-12-11) |
 | ~~Licencias, Evaluaciones, Selección, Censo~~ | Se sacaron del tablero (D-015) | | |
 

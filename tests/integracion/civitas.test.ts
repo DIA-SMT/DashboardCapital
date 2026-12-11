@@ -66,7 +66,8 @@ describe("fuente Civitas", () => {
     const de = (id: string) => fuentes.find((f) => f.id === id);
     expect(de("altas")).toMatchObject({ desdeCivitas: true, estado: "ok", filas: 1, planillas: [] });
     expect(de("bajas")).toMatchObject({ desdeCivitas: true, estado: "ok", filas: 1 });
-    expect(de("reubicaciones")?.desdeCivitas).toBeUndefined();
+    expect(de("controles")?.desdeCivitas).toBeUndefined();
+    expect(de("reubicaciones")).toBeUndefined();
   });
 
   it("deja un corte por mes: el del mes en curso se reemplaza", async () => {
